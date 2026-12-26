@@ -4,52 +4,55 @@
 // Özel / yerel test kullanımı:
 //   nopenruntime run --net-allow 127.0.0.1:<PORT> [--net-ca ca.crt] --lib build/topluyo-bot.nbl yanki-bot.app <BOT_TOKEN> <TABAN_URL> <WS_URL> [yerel]
 
-ArgSayısı: Sistem'deki ArgümanSayısı.
+Topluyo'yu Temel Al.
+
+Token Anahtarı: Topluyo'daki Token Adı.
+Arg Sayısı: Sistem'deki ArgümanSayısı.
 Token: 0 >> Sistem'deki Argüman.
 Oturum: 0.
-TabanAdres: "".
-WsAdres: "".
+Taban Adres: "".
+Ws Adres: "".
 Mod: "".
-YerelMod: 0.
+Yerel Mod: 0.
 
-ArgSayısı = 1 ise {
-    Oturum: Token >> TopluyoOturumOluştur.
+Arg Sayısı = 1 ise {
+    Oturum: Token >> Oturum Aç.
 }
 
-ArgSayısı = 3 ise {
-    TabanAdres: 1 >> Sistem'deki Argüman.
-    WsAdres: 2 >> Sistem'deki Argüman.
-    Oturum: Token, TabanAdres, WsAdres, 0 >> TopluyoÖzelOturumOluştur.
+Arg Sayısı = 3 ise {
+    Taban Adres: 1 >> Sistem'deki Argüman.
+    Ws Adres: 2 >> Sistem'deki Argüman.
+    Oturum: Token, Taban Adres, Ws Adres, 0 >> Özel Oturum Aç.
 }
 
-ArgSayısı = 4 ise {
-    TabanAdres: 1 >> Sistem'deki Argüman.
-    WsAdres: 2 >> Sistem'deki Argüman.
+Arg Sayısı = 4 ise {
+    Taban Adres: 1 >> Sistem'deki Argüman.
+    Ws Adres: 2 >> Sistem'deki Argüman.
     Mod: 3 >> Sistem'deki Argüman.
     Mod = "yerel" ise {
-        YerelMod: 1.
+        Yerel Mod: 1.
     }
-    Oturum: Token, TabanAdres, WsAdres, YerelMod >> TopluyoÖzelOturumOluştur.
+    Oturum: Token, Taban Adres, Ws Adres, Yerel Mod >> Özel Oturum Aç.
 }
 
-Bağlandı: Oturum, 5000 >> TopluyoBağlan.
+Bağlandı: Oturum, 5000 >> Bağlan.
 
 Bağlandı = 0 ise {
-    Hata: Oturum >> TopluyoSonHata.
+    Hata: Oturum >> Son Hata.
     Hata tut.
-    Oturum >> TopluyoKapat.
+    Oturum >> Kapat.
 }
 
 Bağlandı = 1 ise {
     "BAGLANDI" tut.
     Devam: 1.
-    SonKod: 0.
-    SonHızSınırı: 0.
-    SonTekrarDene: "".
+    Son Kod: 0.
+    Son Hız Sınırı: 0.
+    Son Tekrar Dene: "".
 
     {
-        Olay: Oturum, 5000 >> TopluyoOlayAl.
-        Tür: Olay, "tur" >> TopluyoMetinAl.
+        Olay: Oturum, 5000 >> Olay Al.
+        Tür: Olay, "tur" >> Metin Al.
 
         Tür = "kapali" ise { Devam: 0. }
         Tür = "iptal" ise { Devam: 0. }
@@ -57,49 +60,49 @@ Bağlandı = 1 ise {
         Tür = "yetki_hatasi" ise { Devam: 0. }
 
         Tür = "olay" ise {
-            Eylem: Olay, "eylem" >> TopluyoMetinAl.
-            MesajOlayıMı: 0.
-            Eylem = "post/add" ise { MesajOlayıMı: 1. }
-            Eylem = "post/mention" ise { MesajOlayıMı: 1. }
+            Eylem: Olay, "eylem" >> Metin Al.
+            Mesaj Olayı Mı: 0.
+            Eylem = "post/add" ise { Mesaj Olayı Mı: 1. }
+            Eylem = "post/mention" ise { Mesaj Olayı Mı: 1. }
 
-            MesajOlayıMı = 1 ise {
-                Mesaj: Olay, "mesaj" >> TopluyoMetinAl.
-                KanalId: Olay, "kanal_id" >> TopluyoMetinAl.
-                KomutBilgi: Mesaj, "!" >> TopluyoKomutAyrıştır.
-                KomutMu: KomutBilgi, "komut_mu" >> TopluyoSayıAl.
-                KomutAdı: KomutBilgi, "komut" >> TopluyoMetinAl.
+            Mesaj Olayı Mı = 1 ise {
+                Mesaj: Olay, "mesaj" >> Metin Al.
+                Kanal: Olay, "kanal_id" >> Metin Al.
+                Komut Bilgi: Mesaj, "!" >> Komut Ayrıştır.
+                Komut Mu: Komut Bilgi, "komut_mu" >> Sayı Al.
+                Komut Adı: Komut Bilgi, "komut" >> Metin Al.
 
-                KomutMu = 1 ise {
-                    KomutAdı = "durum" ise {
-                        Yanıt: Oturum, KanalId, "Aktifim - NopenScript Topluyo Bot v0.1.0" >> TopluyoMesajGönder.
-                        SonKod: Yanıt, "durum_kodu" >> TopluyoSayıAl.
-                        SonHızSınırı: Yanıt, "hiz_siniri" >> TopluyoSayıAl.
-                        SonHızSınırı = 1 ise {
-                            SonTekrarDene: Yanıt, "tekrar_dene_saniye" >> TopluyoMetinAl.
+                Komut Mu = 1 ise {
+                    Komut Adı = "durum" ise {
+                        Yanıt: Oturum, Kanal, "Aktifim - NopenScript Topluyo Bot v0.2.0" >> Mesaj Gönder.
+                        Son Kod: Yanıt, "durum_kodu" >> Sayı Al.
+                        Son Hız Sınırı: Yanıt, "hiz_siniri" >> Sayı Al.
+                        Son Hız Sınırı = 1 ise {
+                            Son Tekrar Dene: Yanıt, "tekrar_dene_saniye" >> Metin Al.
                         }
-                        Yanıt >> TopluyoKayıtKapat.
+                        Yanıt >> Kayıt Kapat.
                     }
-                    KomutAdı = "kapat" ise {
-                        Oturum >> TopluyoİptalEt.
+                    Komut Adı = "kapat" ise {
+                        Oturum >> İptal Et.
                         Devam: 0.
                     }
                 }
 
-                KomutBilgi >> TopluyoKayıtKapat.
+                Komut Bilgi >> Kayıt Kapat.
             }
         }
 
-        Olay >> TopluyoKayıtKapat.
+        Olay >> Kayıt Kapat.
         Devam = 1 ise tekrarla.
     }
 
-    SonKod = 0 değil ise {
-        SonKod tut.
+    Son Kod = 0 değil ise {
+        Son Kod tut.
     }
-    SonHızSınırı = 1 ise {
-        ("429:" + SonTekrarDene) tut.
+    Son Hız Sınırı = 1 ise {
+        ("429:" + Son Tekrar Dene) tut.
     }
 
-    Oturum >> TopluyoKapat.
+    Oturum >> Kapat.
     "KAPANDI" tut.
 }
