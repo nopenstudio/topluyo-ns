@@ -1,0 +1,804 @@
+// Topluyo Bot SDK v0.1.0 (Saf NopenScript, API 1 + API 3.5 os.ag)
+// Protokol: LIVE_VERIFIED (topluyo/TopluyoBOTJS + topluyo/TopluyoBOT)
+
+fiil oluştur |TopluyoÖzelOturumOluştur|: Yazı Token, Yazı TabanAdres, Yazı WsAdres, Tam Sayı YerelTest {
+    Oturum: Koleksiyon'daki Sözlük'teki Oluştur.
+    Oturum, "ag", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "iptal", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "gecerli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "yerel_test", YerelTest >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "durum", "hazir" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "base_url", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "ws_url", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "token", "" >> Koleksiyon'daki Sözlük'teki Koy.
+
+    TemizToken: Token >> Metin'deki Kırp.
+    TokenUzunluk: TemizToken >> Metin'deki Uzunluk.
+    TemizRest: TabanAdres >> Metin'deki Kırp.
+    TemizWs: WsAdres >> Metin'deki Kırp.
+    RestGeçerli: 0.
+    WsGeçerli: 0.
+    AdreslerTamam: 0.
+    TaksimVar: 0.
+    Ag: 0.
+
+    TokenUzunluk = 0 ise {
+        Oturum, "durum", "bos_token" >> Koleksiyon'daki Sözlük'teki Koy.
+        Oturum, "son_hata", "BOS_TOKEN" >> Koleksiyon'daki Sözlük'teki Koy.
+    }
+
+    TokenUzunluk = 0 değil ise {
+        RestHttps: TemizRest, "https://" >> Metin'deki BaşlarMı.
+        RestHttps = 1 ise {
+            RestGeçerli: 1.
+        }
+        WsWss: TemizWs, "wss://" >> Metin'deki BaşlarMı.
+        WsWss = 1 ise {
+            WsGeçerli: 1.
+        }
+
+        YerelTest = 1 ise {
+            RestLoop1: TemizRest, "http://127.0.0.1:" >> Metin'deki BaşlarMı.
+            RestLoop2: TemizRest, "http://127.0.0.1/" >> Metin'deki BaşlarMı.
+            RestLoop3: TemizRest, "http://localhost:" >> Metin'deki BaşlarMı.
+            RestLoop4: TemizRest, "http://localhost/" >> Metin'deki BaşlarMı.
+            RestLoop5: TemizRest, "http://[::1]:" >> Metin'deki BaşlarMı.
+            RestLoop6: TemizRest, "http://[::1]/" >> Metin'deki BaşlarMı.
+            RestLoop1 = 1 ise { RestGeçerli: 1. }
+            RestLoop2 = 1 ise { RestGeçerli: 1. }
+            RestLoop3 = 1 ise { RestGeçerli: 1. }
+            RestLoop4 = 1 ise { RestGeçerli: 1. }
+            RestLoop5 = 1 ise { RestGeçerli: 1. }
+            RestLoop6 = 1 ise { RestGeçerli: 1. }
+
+            WsLoop1: TemizWs, "ws://127.0.0.1:" >> Metin'deki BaşlarMı.
+            WsLoop2: TemizWs, "ws://127.0.0.1/" >> Metin'deki BaşlarMı.
+            WsLoop3: TemizWs, "ws://localhost:" >> Metin'deki BaşlarMı.
+            WsLoop4: TemizWs, "ws://localhost/" >> Metin'deki BaşlarMı.
+            WsLoop5: TemizWs, "ws://[::1]:" >> Metin'deki BaşlarMı.
+            WsLoop6: TemizWs, "ws://[::1]/" >> Metin'deki BaşlarMı.
+            WsLoop1 = 1 ise { WsGeçerli: 1. }
+            WsLoop2 = 1 ise { WsGeçerli: 1. }
+            WsLoop3 = 1 ise { WsGeçerli: 1. }
+            WsLoop4 = 1 ise { WsGeçerli: 1. }
+            WsLoop5 = 1 ise { WsGeçerli: 1. }
+            WsLoop6 = 1 ise { WsGeçerli: 1. }
+        }
+
+        RestGeçerli = 1 ise {
+            WsGeçerli = 1 ise {
+                AdreslerTamam: 1.
+            }
+        }
+
+        AdreslerTamam = 0 ise {
+            Oturum, "durum", "guvensiz_adres" >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "son_hata", "GUVENSIZ_ADRES" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+
+        AdreslerTamam = 1 ise {
+            TaksimVar: TemizRest, "/" >> Metin'deki BiterMi.
+            TaksimVar = 0 ise {
+                TemizRest: TemizRest + "/".
+            }
+            Ag: Ağ Yetkisi >> Ağ'daki Aç.
+            Oturum, "ag", Ag >> Koleksiyon'daki Sözlük'teki KoyTam.
+            Oturum, "base_url", TemizRest >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "ws_url", TemizWs >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "token", TemizToken >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "gecerli", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+            Oturum, "durum", "hazir" >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+    }
+
+    Oturum tut.
+}
+
+fiil oluştur |TopluyoOturumOluştur|: Yazı Token {
+    Oturum: Koleksiyon'daki Sözlük'teki Oluştur.
+    Oturum, "ag", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "iptal", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "gecerli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "yerel_test", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "durum", "hazir" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "base_url", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "ws_url", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "token", "" >> Koleksiyon'daki Sözlük'teki Koy.
+
+    TemizToken: Token >> Metin'deki Kırp.
+    TokenUzunluk: TemizToken >> Metin'deki Uzunluk.
+    Ag: 0.
+
+    TokenUzunluk = 0 ise {
+        Oturum, "durum", "bos_token" >> Koleksiyon'daki Sözlük'teki Koy.
+        Oturum, "son_hata", "BOS_TOKEN" >> Koleksiyon'daki Sözlük'teki Koy.
+    }
+
+    TokenUzunluk = 0 değil ise {
+        Ag: Ağ Yetkisi >> Ağ'daki Aç.
+        Oturum, "ag", Ag >> Koleksiyon'daki Sözlük'teki KoyTam.
+        Oturum, "base_url", "https://topluyo.com/" >> Koleksiyon'daki Sözlük'teki Koy.
+        Oturum, "ws_url", "wss://topluyo.com/!bot" >> Koleksiyon'daki Sözlük'teki Koy.
+        Oturum, "token", TemizToken >> Koleksiyon'daki Sözlük'teki Koy.
+        Oturum, "gecerli", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+        Oturum, "durum", "hazir" >> Koleksiyon'daki Sözlük'teki Koy.
+        Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    }
+
+    Oturum tut.
+}
+
+fiil oluştur |TopluyoBağlan|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
+    Sonuç: 0.
+    Geçerli: Oturum, "gecerli" >> Koleksiyon'daki Sözlük'teki Al.
+    İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
+    Devam: 0.
+    Ag: 0.
+    WsAdres: "".
+    Token: "".
+    WS: 0.
+    BekleSonuç: 0.
+    YanıtHam: "".
+    Belge: 0.
+    Tür: "".
+    DurumMetni: "".
+
+    Geçerli = 1 ise {
+        İptal = 0 ise {
+            Devam: 1.
+        }
+    }
+
+    Devam = 1 ise {
+        Ag: Oturum, "ag" >> Koleksiyon'daki Sözlük'teki Al.
+        WsAdres: Oturum, "ws_url" >> Koleksiyon'daki Sözlük'teki Al.
+        Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
+
+        WS: Ag, WsAdres, "User-Agent: NopenTopluyoSDK/0.1.0", ZamanAşımıMs >> WebSocket'teki Bağlan.
+        Oturum, "ws", WS >> Koleksiyon'daki Sözlük'teki KoyTam.
+
+        WS, Token >> WebSocket'teki MetinGönder.
+
+        BekleSonuç: WS, ZamanAşımıMs >> WebSocket'teki Bekle.
+        BekleSonuç = 1 ise {
+            YanıtHam: WS, ZamanAşımıMs >> WebSocket'teki Al.
+            Belge: YanıtHam >> JSON'daki Ayrıştır.
+            Tür: Belge >> JSON'daki Tür.
+
+            Tür = "yazı" ise {
+                DurumMetni: Belge >> JSON'daki Değer.
+                DurumMetni = "CONNECTED" ise {
+                    Oturum, "bagli", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                    Oturum, "durum", "bagli" >> Koleksiyon'daki Sözlük'teki Koy.
+                    Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+                    Sonuç: 1.
+                }
+                DurumMetni = "AUTH_PROBLEM" ise {
+                    Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                    Oturum, "durum", "yetki_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+                    Oturum, "son_hata", "YETKI_HATASI" >> Koleksiyon'daki Sözlük'teki Koy.
+                    WS, 1000, "yetki-hatasi" >> WebSocket'teki Kapat.
+                    Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                }
+                DurumMetni = "CONNECTED" değil ise {
+                    DurumMetni = "AUTH_PROBLEM" değil ise {
+                        Oturum, "durum", "protokol_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+                        Oturum, "son_hata", "PROTOKOL_HATASI" >> Koleksiyon'daki Sözlük'teki Koy.
+                        WS, 1000, "protokol-hatasi" >> WebSocket'teki Kapat.
+                        Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                    }
+                }
+            }
+            Tür = "yazı" değil ise {
+                Oturum, "durum", "protokol_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+                Oturum, "son_hata", "PROTOKOL_HATASI" >> Koleksiyon'daki Sözlük'teki Koy.
+                WS, 1000, "protokol-hatasi" >> WebSocket'teki Kapat.
+                Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+            }
+
+            Belge >> JSON'daki Kapat.
+        }
+        BekleSonuç = 1 değil ise {
+            Oturum, "durum", "el_sikisma_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "son_hata", "EL_SIKISMA_HATASI" >> Koleksiyon'daki Sözlük'teki Koy.
+            WS, 1000, "el-sikisma-hatasi" >> WebSocket'teki Kapat.
+            Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+        }
+    }
+
+    Sonuç tut.
+}
+
+fiil oluştur |TopluyoİstekGönder|: Tam Sayı Oturum, Yazı ApiYolu, Yazı VeriJson {
+    Sonuç: Koleksiyon'daki Sözlük'teki Oluştur.
+    Sonuç, "basarili", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Sonuç, "durum_kodu", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Sonuç, "hiz_siniri", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Sonuç, "tekrar_dene_saniye", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Sonuç, "govde", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Sonuç, "hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+
+    Geçerli: Oturum, "gecerli" >> Koleksiyon'daki Sözlük'teki Al.
+    İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
+    Gönderilebilir: 0.
+    MevcutHata: "".
+    HataUzunluk: 0.
+    Ag: 0.
+    Taban: "".
+    Token: "".
+    HedefAdres: "".
+    YetkiBaşlığı: "".
+    ApiJson: "".
+    GövdeJson: "".
+    İstek: 0.
+    Yanıt: 0.
+    DurumKodu: 0.
+    HamGövde: "".
+    HamBaşlıklar: "".
+    TemizGövde: "".
+    TokenUz: 0.
+    SızıntıVar: 0.
+    KüçükBaşlıklar: "".
+    BaşlıkVar: 0.
+    TekrarDene: "".
+    BaşarılıMı: 0.
+
+    Geçerli = 1 ise {
+        İptal = 0 ise {
+            Gönderilebilir: 1.
+        }
+    }
+
+    Gönderilebilir = 0 ise {
+        MevcutHata: Oturum, "son_hata" >> Koleksiyon'daki Sözlük'teki Al.
+        HataUzunluk: MevcutHata >> Metin'deki Uzunluk.
+        HataUzunluk = 0 ise {
+            Sonuç, "hata", "OTURUM_GECERSIZ" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+        HataUzunluk = 0 değil ise {
+            Sonuç, "hata", MevcutHata >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+    }
+
+    Gönderilebilir = 1 ise {
+        Ag: Oturum, "ag" >> Koleksiyon'daki Sözlük'teki Al.
+        Taban: Oturum, "base_url" >> Koleksiyon'daki Sözlük'teki Al.
+        Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
+        HedefAdres: Taban + "!apis".
+        YetkiBaşlığı: "Bearer " + Token.
+
+        ApiJson: ApiYolu >> JSON'daki YazıÜret.
+        GövdeJson: "[{\"api\":" + ApiJson + ",\"data\":" + VeriJson + "}]".
+
+        İstek: Ag, "POST", HedefAdres >> HTTP'deki İstekOluştur.
+        İstek, "Content-Type", "application/json" >> HTTP'deki BaşlıkEkle.
+        İstek, "Authorization", YetkiBaşlığı >> HTTP'deki BaşlıkEkle.
+        İstek, "User-Agent", "NopenTopluyoSDK/0.1.0" >> HTTP'deki BaşlıkEkle.
+        İstek, GövdeJson >> HTTP'deki GövdeAyarla.
+
+        Yanıt: İstek >> HTTP'deki Gönder.
+        DurumKodu: Yanıt >> HTTP'deki DurumKodu.
+        HamGövde: Yanıt >> HTTP'deki Gövde.
+        HamBaşlıklar: Yanıt >> HTTP'deki Başlıklar.
+
+        // Güvenlik: Token yanlışlıkla sunucu yanıtında dönse bile maskelenir.
+        TemizGövde: HamGövde.
+        TokenUz: Token >> Metin'deki Uzunluk.
+        TokenUz = 0 değil ise {
+            SızıntıVar: HamGövde, Token >> Metin'deki İçerir.
+            SızıntıVar = 1 ise {
+                TemizGövde: HamGövde, Token, "[GIZLI]" >> Metin'deki Değiştir.
+            }
+        }
+
+        Sonuç, "durum_kodu", DurumKodu >> Koleksiyon'daki Sözlük'teki KoyTam.
+        Sonuç, "govde", TemizGövde >> Koleksiyon'daki Sözlük'teki Koy.
+
+        DurumKodu = 429 ise {
+            Sonuç, "hiz_siniri", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+            Sonuç, "hata", "HIZ_SINIRI" >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "son_hata", "HIZ_SINIRI" >> Koleksiyon'daki Sözlük'teki Koy.
+
+            KüçükBaşlıklar: HamBaşlıklar >> Metin'deki KüçükHarf.
+            BaşlıkVar: KüçükBaşlıklar, "retry-after:" >> Metin'deki İçerir.
+            BaşlıkVar = 1 ise {
+                TekrarDene: Yanıt, "Retry-After" >> HTTP'deki BaşlıkAl.
+                Sonuç, "tekrar_dene_saniye", TekrarDene >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+        }
+
+        DurumKodu = 429 değil ise {
+            BaşarılıMı: 0.
+            DurumKodu = 200 ise { BaşarılıMı: 1. }
+            DurumKodu = 201 ise { BaşarılıMı: 1. }
+            DurumKodu = 202 ise { BaşarılıMı: 1. }
+            DurumKodu = 204 ise { BaşarılıMı: 1. }
+
+            BaşarılıMı = 1 ise {
+                Sonuç, "basarili", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+            BaşarılıMı = 0 ise {
+                Sonuç, "hata", "HTTP_HATA" >> Koleksiyon'daki Sözlük'teki Koy.
+                Oturum, "son_hata", "HTTP_HATA" >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+        }
+
+        Yanıt >> HTTP'deki Kapat.
+        İstek >> HTTP'deki Kapat.
+    }
+
+    Sonuç tut.
+}
+
+fiil oluştur |TopluyoMesajGönder|: Tam Sayı Oturum, Yazı KanalId, Yazı MesajMetni {
+    Sonuç: Koleksiyon'daki Sözlük'teki Oluştur.
+    Sonuç, "basarili", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Sonuç, "durum_kodu", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Sonuç, "hiz_siniri", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Sonuç, "tekrar_dene_saniye", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Sonuç, "govde", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Sonuç, "hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+
+    Geçerli: Oturum, "gecerli" >> Koleksiyon'daki Sözlük'teki Al.
+    İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
+    Gönderilebilir: 0.
+    MevcutHata: "".
+    HataUzunluk: 0.
+    Ag: 0.
+    Taban: "".
+    Token: "".
+    HedefAdres: "".
+    YetkiBaşlığı: "".
+    VeriSözlük: 0.
+    VeriJson: "".
+    GövdeJson: "".
+    İstek: 0.
+    Yanıt: 0.
+    DurumKodu: 0.
+    HamGövde: "".
+    HamBaşlıklar: "".
+    TemizGövde: "".
+    TokenUz: 0.
+    SızıntıVar: 0.
+    KüçükBaşlıklar: "".
+    BaşlıkVar: 0.
+    TekrarDene: "".
+    BaşarılıMı: 0.
+
+    Geçerli = 1 ise {
+        İptal = 0 ise {
+            Gönderilebilir: 1.
+        }
+    }
+
+    Gönderilebilir = 0 ise {
+        MevcutHata: Oturum, "son_hata" >> Koleksiyon'daki Sözlük'teki Al.
+        HataUzunluk: MevcutHata >> Metin'deki Uzunluk.
+        HataUzunluk = 0 ise {
+            Sonuç, "hata", "OTURUM_GECERSIZ" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+        HataUzunluk = 0 değil ise {
+            Sonuç, "hata", MevcutHata >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+    }
+
+    Gönderilebilir = 1 ise {
+        Ag: Oturum, "ag" >> Koleksiyon'daki Sözlük'teki Al.
+        Taban: Oturum, "base_url" >> Koleksiyon'daki Sözlük'teki Al.
+        Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
+        HedefAdres: Taban + "!apis".
+        YetkiBaşlığı: "Bearer " + Token.
+
+        VeriSözlük: Koleksiyon'daki Sözlük'teki Oluştur.
+        VeriSözlük, "channel_id", KanalId >> Koleksiyon'daki Sözlük'teki Koy.
+        VeriSözlük, "text", MesajMetni >> Koleksiyon'daki Sözlük'teki Koy.
+        VeriJson: VeriSözlük >> JSON'daki Üret.
+        VeriSözlük >> Koleksiyon'daki Kapat.
+
+        GövdeJson: "[{\"api\":\"/!api/post/add\",\"data\":" + VeriJson + "}]".
+
+        İstek: Ag, "POST", HedefAdres >> HTTP'deki İstekOluştur.
+        İstek, "Content-Type", "application/json" >> HTTP'deki BaşlıkEkle.
+        İstek, "Authorization", YetkiBaşlığı >> HTTP'deki BaşlıkEkle.
+        İstek, "User-Agent", "NopenTopluyoSDK/0.1.0" >> HTTP'deki BaşlıkEkle.
+        İstek, GövdeJson >> HTTP'deki GövdeAyarla.
+
+        Yanıt: İstek >> HTTP'deki Gönder.
+        DurumKodu: Yanıt >> HTTP'deki DurumKodu.
+        HamGövde: Yanıt >> HTTP'deki Gövde.
+        HamBaşlıklar: Yanıt >> HTTP'deki Başlıklar.
+
+        TemizGövde: HamGövde.
+        TokenUz: Token >> Metin'deki Uzunluk.
+        TokenUz = 0 değil ise {
+            SızıntıVar: HamGövde, Token >> Metin'deki İçerir.
+            SızıntıVar = 1 ise {
+                TemizGövde: HamGövde, Token, "[GIZLI]" >> Metin'deki Değiştir.
+            }
+        }
+
+        Sonuç, "durum_kodu", DurumKodu >> Koleksiyon'daki Sözlük'teki KoyTam.
+        Sonuç, "govde", TemizGövde >> Koleksiyon'daki Sözlük'teki Koy.
+
+        DurumKodu = 429 ise {
+            Sonuç, "hiz_siniri", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+            Sonuç, "hata", "HIZ_SINIRI" >> Koleksiyon'daki Sözlük'teki Koy.
+            Oturum, "son_hata", "HIZ_SINIRI" >> Koleksiyon'daki Sözlük'teki Koy.
+
+            KüçükBaşlıklar: HamBaşlıklar >> Metin'deki KüçükHarf.
+            BaşlıkVar: KüçükBaşlıklar, "retry-after:" >> Metin'deki İçerir.
+            BaşlıkVar = 1 ise {
+                TekrarDene: Yanıt, "Retry-After" >> HTTP'deki BaşlıkAl.
+                Sonuç, "tekrar_dene_saniye", TekrarDene >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+        }
+
+        DurumKodu = 429 değil ise {
+            BaşarılıMı: 0.
+            DurumKodu = 200 ise { BaşarılıMı: 1. }
+            DurumKodu = 201 ise { BaşarılıMı: 1. }
+            DurumKodu = 202 ise { BaşarılıMı: 1. }
+            DurumKodu = 204 ise { BaşarılıMı: 1. }
+
+            BaşarılıMı = 1 ise {
+                Sonuç, "basarili", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+            BaşarılıMı = 0 ise {
+                Sonuç, "hata", "HTTP_HATA" >> Koleksiyon'daki Sözlük'teki Koy.
+                Oturum, "son_hata", "HTTP_HATA" >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+        }
+
+        Yanıt >> HTTP'deki Kapat.
+        İstek >> HTTP'deki Kapat.
+    }
+
+    Sonuç tut.
+}
+
+fiil oluştur |TopluyoOlayBekle|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
+    Durum: 4.
+    İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
+    Bağlı: Oturum, "bagli" >> Koleksiyon'daki Sözlük'teki Al.
+    WS: Oturum, "ws" >> Koleksiyon'daki Sözlük'teki Al.
+    Beklenebilir: 0.
+
+    İptal = 0 ise {
+        Bağlı = 1 ise {
+            WS = 0 değil ise {
+                Beklenebilir: 1.
+            }
+        }
+    }
+
+    Beklenebilir = 1 ise {
+        Durum: WS, ZamanAşımıMs >> WebSocket'teki Bekle.
+        Durum = 4 ise {
+            Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+            Oturum, "durum", "kapali" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+    }
+
+    Durum tut.
+}
+
+fiil oluştur |TopluyoOlayAl|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
+    Olay: Koleksiyon'daki Sözlük'teki Oluştur.
+    Olay, "tur", "zaman_asimi" >> Koleksiyon'daki Sözlük'teki Koy.
+    Olay, "eylem", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Olay, "mesaj", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Olay, "kanal_id", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Olay, "kullanici_id", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Olay, "grup_id", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Olay, "gonderi_id", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Olay, "transfer_id", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Olay, "ham", "" >> Koleksiyon'daki Sözlük'teki Koy.
+
+    İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
+    Bağlı: Oturum, "bagli" >> Koleksiyon'daki Sözlük'teki Al.
+    OlayTürü: 4.
+    MetinOku: 0.
+    WS: Oturum, "ws" >> Koleksiyon'daki Sözlük'teki Al.
+    Beklenebilir: 0.
+    Token: "".
+    HamMesaj: "".
+    TemizHam: "".
+    TokenUz: 0.
+    SızıntıVar: 0.
+    Belge: 0.
+    BelgeTürü: "".
+    MetinDeğer: "".
+    Anahtarlar: [].
+    Birleşik: "".
+    AnahtarSeti: "".
+    Eylem: "".
+    EylemVar: 0.
+    KanalVar: 0.
+    KanalDeğer: "".
+    KullanıcıVar: 0.
+    KullanıcıDeğer: 0.
+    GrupVar: 0.
+    GrupDeğer: 0.
+    GönderiVar: 0.
+    GönderiDeğer: 0.
+    TransferVar: 0.
+    TransferDeğer: 0.
+    MesajVar: 0.
+    AltNesneMi: 0.
+    AltBelge: 0.
+    AltJson: "".
+    MesajMetin: "".
+
+    İptal = 1 ise {
+        Olay, "tur", "iptal" >> Koleksiyon'daki Sözlük'teki Koy.
+    }
+
+    İptal = 0 ise {
+        Bağlı = 1 ise {
+            WS = 0 değil ise {
+                Beklenebilir: 1.
+            }
+        }
+        Beklenebilir = 1 ise {
+            OlayTürü: WS, ZamanAşımıMs >> WebSocket'teki Bekle.
+            OlayTürü = 4 ise {
+                Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                Oturum, "durum", "kapali" >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+        }
+        OlayTürü = 0 ise {
+            Olay, "tur", "zaman_asimi" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+        OlayTürü = 4 ise {
+            Olay, "tur", "kapali" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+        OlayTürü = 1 ise { MetinOku: 1. }
+        OlayTürü = 3 ise { MetinOku: 1. }
+        MetinOku = 1 ise {
+            Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
+            HamMesaj: WS, ZamanAşımıMs >> WebSocket'teki Al.
+
+            TemizHam: HamMesaj.
+            TokenUz: Token >> Metin'deki Uzunluk.
+            TokenUz = 0 değil ise {
+                SızıntıVar: HamMesaj, Token >> Metin'deki İçerir.
+                SızıntıVar = 1 ise {
+                    TemizHam: HamMesaj, Token, "[GIZLI]" >> Metin'deki Değiştir.
+                }
+            }
+            Olay, "ham", TemizHam >> Koleksiyon'daki Sözlük'teki Koy.
+
+            Belge: HamMesaj >> JSON'daki Ayrıştır.
+            BelgeTürü: Belge >> JSON'daki Tür.
+
+            BelgeTürü = "yazı" ise {
+                MetinDeğer: Belge >> JSON'daki Değer.
+                MetinDeğer = "CONNECTED" ise {
+                    Olay, "tur", "baglandi" >> Koleksiyon'daki Sözlük'teki Koy.
+                    Olay, "eylem", "connected" >> Koleksiyon'daki Sözlük'teki Koy.
+                }
+                MetinDeğer = "AUTH_PROBLEM" ise {
+                    Olay, "tur", "yetki_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+                    Olay, "eylem", "auth_problem" >> Koleksiyon'daki Sözlük'teki Koy.
+                    Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                    Oturum, "durum", "yetki_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+                    Oturum, "son_hata", "YETKI_HATASI" >> Koleksiyon'daki Sözlük'teki Koy.
+                }
+            }
+
+            BelgeTürü = "sözlük" ise {
+                Olay, "tur", "olay" >> Koleksiyon'daki Sözlük'teki Koy.
+                Anahtarlar: Belge >> JSON'daki Anahtarlar.
+                Birleşik: Anahtarlar, "|" >> Metin'deki Birleştir.
+                AnahtarSeti: "|" + Birleşik + "|".
+
+                Eylem: "".
+                EylemVar: AnahtarSeti, "|action|" >> Metin'deki İçerir.
+                EylemVar = 1 ise {
+                    Eylem: Belge, "action" >> JSON'daki Alan.
+                    Olay, "eylem", Eylem >> Koleksiyon'daki Sözlük'teki Koy.
+                }
+
+                KanalVar: AnahtarSeti, "|channel_id|" >> Metin'deki İçerir.
+                KanalVar = 1 ise {
+                    KanalDeğer: Belge, "channel_id" >> JSON'daki Alan.
+                    Olay, "kanal_id", KanalDeğer >> Koleksiyon'daki Sözlük'teki Koy.
+                }
+
+                KullanıcıVar: AnahtarSeti, "|user_id|" >> Metin'deki İçerir.
+                KullanıcıVar = 1 ise {
+                    KullanıcıDeğer: Belge, "user_id" >> JSON'daki Alan.
+                    Olay, "kullanici_id", KullanıcıDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
+                }
+
+                GrupVar: AnahtarSeti, "|group_id|" >> Metin'deki İçerir.
+                GrupVar = 1 ise {
+                    GrupDeğer: Belge, "group_id" >> JSON'daki Alan.
+                    Olay, "grup_id", GrupDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
+                }
+
+                GönderiVar: AnahtarSeti, "|post_id|" >> Metin'deki İçerir.
+                GönderiVar = 1 ise {
+                    GönderiDeğer: Belge, "post_id" >> JSON'daki Alan.
+                    Olay, "gonderi_id", GönderiDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
+                }
+
+                TransferVar: AnahtarSeti, "|transfer_id|" >> Metin'deki İçerir.
+                TransferVar = 1 ise {
+                    TransferDeğer: Belge, "transfer_id" >> JSON'daki Alan.
+                    Olay, "transfer_id", TransferDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
+                }
+
+                MesajVar: AnahtarSeti, "|message|" >> Metin'deki İçerir.
+                MesajVar = 1 ise {
+                    AltNesneMi: 0.
+                    Eylem = "post/bumote" ise { AltNesneMi: 1. }
+                    Eylem = "turbo/transfer" ise { AltNesneMi: 1. }
+
+                    AltNesneMi = 1 ise {
+                        AltBelge: Belge, "message" >> JSON'daki Alan.
+                        AltJson: AltBelge >> JSON'daki Üret.
+                        AltBelge >> JSON'daki Kapat.
+                        Olay, "mesaj", AltJson >> Koleksiyon'daki Sözlük'teki Koy.
+                    }
+                    AltNesneMi = 0 ise {
+                        MesajMetin: Belge, "message" >> JSON'daki Alan.
+                        Olay, "mesaj", MesajMetin >> Koleksiyon'daki Sözlük'teki Koy.
+                    }
+                }
+            }
+
+            Belge >> JSON'daki Kapat.
+        }
+    }
+
+    Olay tut.
+}
+
+fiil oluştur |TopluyoPingGönder|: Tam Sayı Oturum, Yazı Veri {
+    Sonuç: 0.
+    İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
+    Bağlı: Oturum, "bagli" >> Koleksiyon'daki Sözlük'teki Al.
+    WS: Oturum, "ws" >> Koleksiyon'daki Sözlük'teki Al.
+
+    İptal = 0 ise {
+        Bağlı = 1 ise {
+            WS = 0 değil ise {
+                WS, Veri >> WebSocket'teki PingGönder.
+                Sonuç: 1.
+            }
+        }
+    }
+
+    Sonuç tut.
+}
+
+fiil oluştur |TopluyoKomutAyrıştır|: Yazı Mesaj, Yazı ÖnEk {
+    Sonuç: Koleksiyon'daki Sözlük'teki Oluştur.
+    Sonuç, "komut_mu", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Sonuç, "komut", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Sonuç, "arguman", "" >> Koleksiyon'daki Sözlük'teki Koy.
+
+    Temiz: Mesaj >> Metin'deki Kırp.
+    Sonuç, "ham", Temiz >> Koleksiyon'daki Sözlük'teki Koy.
+
+    ÖnEkUz: ÖnEk >> Metin'deki Uzunluk.
+    BaşlarMı: 0.
+    TemizUz: 0.
+    KalanUz: 0.
+    Gövde: "".
+    GövdeUz: 0.
+    BoşlukVar: 0.
+    KomutHam: "".
+    Argüman: "".
+    Parçalar: [].
+    KomutUz: 0.
+    ArgBaş: 0.
+    ArgUz: 0.
+    KomutKüçük: "".
+
+    ÖnEkUz = 0 değil ise {
+        BaşlarMı: Temiz, ÖnEk >> Metin'deki BaşlarMı.
+        BaşlarMı = 1 ise {
+            TemizUz: Temiz >> Metin'deki Uzunluk.
+            KalanUz: TemizUz - ÖnEkUz.
+            KalanUz = 0 değil ise {
+                Gövde: Temiz, ÖnEkUz, KalanUz >> Metin'deki Parçala.
+                Gövde: Gövde >> Metin'deki Kırp.
+                GövdeUz: Gövde >> Metin'deki Uzunluk.
+                GövdeUz = 0 değil ise {
+                    BoşlukVar: Gövde, " " >> Metin'deki İçerir.
+                    KomutHam: Gövde.
+                    Argüman: "".
+
+                    BoşlukVar = 1 ise {
+                        Parçalar: Gövde, " " >> Metin'deki Böl.
+                        KomutHam: Parçalar_1_.
+                        KomutUz: KomutHam >> Metin'deki Uzunluk.
+                        ArgBaş: KomutUz + 1.
+                        ArgUz: GövdeUz - ArgBaş.
+                        ArgUz = 0 değil ise {
+                            Argüman: Gövde, ArgBaş, ArgUz >> Metin'deki Parçala.
+                            Argüman: Argüman >> Metin'deki Kırp.
+                        }
+                    }
+
+                    KomutKüçük: KomutHam >> Metin'deki KüçükHarf.
+                    Sonuç, "komut_mu", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                    Sonuç, "komut", KomutKüçük >> Koleksiyon'daki Sözlük'teki Koy.
+                    Sonuç, "arguman", Argüman >> Koleksiyon'daki Sözlük'teki Koy.
+                }
+            }
+        }
+    }
+
+    Sonuç tut.
+}
+
+fiil oluştur |TopluyoİptalEt|: Tam Sayı Oturum {
+    Oturum, "iptal", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "durum", "iptal" >> Koleksiyon'daki Sözlük'teki Koy.
+}
+
+fiil oluştur |TopluyoKapat|: Tam Sayı Oturum {
+    Oturum, "iptal", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+
+    WS: Oturum, "ws" >> Koleksiyon'daki Sözlük'teki Al.
+    WS = 0 değil ise {
+        WS, 1000, "temiz-kapanis" >> WebSocket'teki Kapat.
+        Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    }
+
+    Ag: Oturum, "ag" >> Koleksiyon'daki Sözlük'teki Al.
+    Ag = 0 değil ise {
+        Ag >> Ağ'daki Kapat.
+        Oturum, "ag", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+    }
+
+    // Token bellekten temizlenir ve sözlükten silinir.
+    Oturum, "token", "" >> Koleksiyon'daki Sözlük'teki Koy.
+    Oturum, "token" >> Koleksiyon'daki Sözlük'teki Sil.
+    Oturum >> Koleksiyon'daki Kapat.
+}
+
+fiil oluştur |TopluyoSonHata|: Tam Sayı Oturum {
+    Hata: Oturum, "son_hata" >> Koleksiyon'daki Sözlük'teki Al.
+    Hata tut.
+}
+
+fiil oluştur |TopluyoDurum|: Tam Sayı Oturum {
+    Durum: Oturum, "durum" >> Koleksiyon'daki Sözlük'teki Al.
+    Durum tut.
+}
+
+fiil oluştur |TopluyoMetinAl|: Tam Sayı Kayıt, Yazı Anahtar {
+    Değer: "".
+    Var: Kayıt, Anahtar >> Koleksiyon'daki Sözlük'teki VarMı.
+    Var = 1 ise {
+        Değer: Kayıt, Anahtar >> Koleksiyon'daki Sözlük'teki Al.
+    }
+    Değer tut.
+}
+
+fiil oluştur |TopluyoSayıAl|: Tam Sayı Kayıt, Yazı Anahtar {
+    Değer: 0.
+    Var: Kayıt, Anahtar >> Koleksiyon'daki Sözlük'teki VarMı.
+    Var = 1 ise {
+        Değer: Kayıt, Anahtar >> Koleksiyon'daki Sözlük'teki Al.
+    }
+    Değer tut.
+}
+
+fiil oluştur |TopluyoKayıtKapat|: Tam Sayı Kayıt {
+    Kayıt >> Koleksiyon'daki Kapat.
+}

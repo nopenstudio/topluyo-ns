@@ -1,0 +1,4 @@
+build/*.app
+build/tmp-*
+__pycache__/
+*.pyc

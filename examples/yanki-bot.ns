@@ -1,0 +1,105 @@
+// Topluyo Yankı / Durum Botu Örneği (examples/yanki-bot.ns)
+// Kullanım:
+//   nopenruntime run --net-allow topluyo.com:443 --lib build/topluyo-bot.nbl yanki-bot.app <BOT_TOKEN>
+// Özel / yerel test kullanımı:
+//   nopenruntime run --net-allow 127.0.0.1:<PORT> [--net-ca ca.crt] --lib build/topluyo-bot.nbl yanki-bot.app <BOT_TOKEN> <TABAN_URL> <WS_URL> [yerel]
+
+ArgSayısı: Sistem'deki ArgümanSayısı.
+Token: 0 >> Sistem'deki Argüman.
+Oturum: 0.
+TabanAdres: "".
+WsAdres: "".
+Mod: "".
+YerelMod: 0.
+
+ArgSayısı = 1 ise {
+    Oturum: Token >> TopluyoOturumOluştur.
+}
+
+ArgSayısı = 3 ise {
+    TabanAdres: 1 >> Sistem'deki Argüman.
+    WsAdres: 2 >> Sistem'deki Argüman.
+    Oturum: Token, TabanAdres, WsAdres, 0 >> TopluyoÖzelOturumOluştur.
+}
+
+ArgSayısı = 4 ise {
+    TabanAdres: 1 >> Sistem'deki Argüman.
+    WsAdres: 2 >> Sistem'deki Argüman.
+    Mod: 3 >> Sistem'deki Argüman.
+    Mod = "yerel" ise {
+        YerelMod: 1.
+    }
+    Oturum: Token, TabanAdres, WsAdres, YerelMod >> TopluyoÖzelOturumOluştur.
+}
+
+Bağlandı: Oturum, 5000 >> TopluyoBağlan.
+
+Bağlandı = 0 ise {
+    Hata: Oturum >> TopluyoSonHata.
+    Hata tut.
+    Oturum >> TopluyoKapat.
+}
+
+Bağlandı = 1 ise {
+    "BAGLANDI" tut.
+    Devam: 1.
+    SonKod: 0.
+    SonHızSınırı: 0.
+    SonTekrarDene: "".
+
+    {
+        Olay: Oturum, 5000 >> TopluyoOlayAl.
+        Tür: Olay, "tur" >> TopluyoMetinAl.
+
+        Tür = "kapali" ise { Devam: 0. }
+        Tür = "iptal" ise { Devam: 0. }
+        Tür = "zaman_asimi" ise { Devam: 0. }
+        Tür = "yetki_hatasi" ise { Devam: 0. }
+
+        Tür = "olay" ise {
+            Eylem: Olay, "eylem" >> TopluyoMetinAl.
+            MesajOlayıMı: 0.
+            Eylem = "post/add" ise { MesajOlayıMı: 1. }
+            Eylem = "post/mention" ise { MesajOlayıMı: 1. }
+
+            MesajOlayıMı = 1 ise {
+                Mesaj: Olay, "mesaj" >> TopluyoMetinAl.
+                KanalId: Olay, "kanal_id" >> TopluyoMetinAl.
+                KomutBilgi: Mesaj, "!" >> TopluyoKomutAyrıştır.
+                KomutMu: KomutBilgi, "komut_mu" >> TopluyoSayıAl.
+                KomutAdı: KomutBilgi, "komut" >> TopluyoMetinAl.
+
+                KomutMu = 1 ise {
+                    KomutAdı = "durum" ise {
+                        Yanıt: Oturum, KanalId, "Aktifim - NopenScript Topluyo Bot v0.1.0" >> TopluyoMesajGönder.
+                        SonKod: Yanıt, "durum_kodu" >> TopluyoSayıAl.
+                        SonHızSınırı: Yanıt, "hiz_siniri" >> TopluyoSayıAl.
+                        SonHızSınırı = 1 ise {
+                            SonTekrarDene: Yanıt, "tekrar_dene_saniye" >> TopluyoMetinAl.
+                        }
+                        Yanıt >> TopluyoKayıtKapat.
+                    }
+                    KomutAdı = "kapat" ise {
+                        Oturum >> TopluyoİptalEt.
+                        Devam: 0.
+                    }
+                }
+
+                KomutBilgi >> TopluyoKayıtKapat.
+            }
+        }
+
+        Olay >> TopluyoKayıtKapat.
+        Devam = 1 ise tekrarla.
+    }
+
+    SonKod = 0 değil ise {
+        SonKod tut.
+    }
+    SonHızSınırı = 1 ise {
+        ("429:" + SonTekrarDene) tut.
+    }
+
+    Oturum >> TopluyoKapat.
+    "KAPANDI" tut.
+}
