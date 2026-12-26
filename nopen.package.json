@@ -1,7 +1,7 @@
 {
   "id": "topluyo-bot",
   "name": "Topluyo Bot SDK",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minOsApi": "3.5",
   "policies": [
     "os:ag"
@@ -12,6 +12,7 @@
   "protocolStatus": "LIVE_VERIFIED",
   "nativeProviders": [
     "os.ag",
+    "os.bayt",
     "os.json",
     "os.koleksiyon",
     "os.metin"

@@ -1,4 +1,4 @@
-// Topluyo Bot SDK v0.2.0 (Saf NopenScript, API 1 + API 3.5 os.ag)
+// Topluyo Bot SDK v0.2.1 (Saf NopenScript, API 1 + API 3.5 os.ag)
 // Kullanım: Topluyo'daki Token Adı.  veya  Topluyo'yu Temel Al.
 // Protokol: LIVE_VERIFIED (topluyo/TopluyoBOTJS + topluyo/TopluyoBOT)
 
@@ -166,7 +166,7 @@ fiil oluştur |Bağlan|: Tam Sayı Oturum, Tam Sayı Süre {
         WsAdres: Oturum, "ws_url" >> Koleksiyon'daki Sözlük'teki Al.
         Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
 
-        WS: Ag, WsAdres, "User-Agent: NopenTopluyoSDK/0.2.0", Süre >> WebSocket'teki Bağlan.
+        WS: Ag, WsAdres, "User-Agent: NopenTopluyoSDK/0.2.1", Süre >> WebSocket'teki Bağlan.
         Oturum, "ws", WS >> Koleksiyon'daki Sözlük'teki KoyTam.
 
         WS, Token >> WebSocket'teki MetinGönder.
@@ -285,7 +285,7 @@ fiil oluştur |İstek Gönder|: Tam Sayı Oturum, Yazı Yol, Yazı Veri {
         İstek: Ag, "POST", HedefAdres >> HTTP'deki İstekOluştur.
         İstek, "Content-Type", "application/json" >> HTTP'deki BaşlıkEkle.
         İstek, "Authorization", YetkiBaşlığı >> HTTP'deki BaşlıkEkle.
-        İstek, "User-Agent", "NopenTopluyoSDK/0.2.0" >> HTTP'deki BaşlıkEkle.
+        İstek, "User-Agent", "NopenTopluyoSDK/0.2.1" >> HTTP'deki BaşlıkEkle.
         İstek, GövdeJson >> HTTP'deki GövdeAyarla.
 
         Yanıt: İstek >> HTTP'deki Gönder.
@@ -413,7 +413,7 @@ fiil oluştur |Mesaj Gönder|: Tam Sayı Oturum, Yazı Kanal, Yazı Mesaj {
         İstek: Ag, "POST", HedefAdres >> HTTP'deki İstekOluştur.
         İstek, "Content-Type", "application/json" >> HTTP'deki BaşlıkEkle.
         İstek, "Authorization", YetkiBaşlığı >> HTTP'deki BaşlıkEkle.
-        İstek, "User-Agent", "NopenTopluyoSDK/0.2.0" >> HTTP'deki BaşlıkEkle.
+        İstek, "User-Agent", "NopenTopluyoSDK/0.2.1" >> HTTP'deki BaşlıkEkle.
         İstek, GövdeJson >> HTTP'deki GövdeAyarla.
 
         Yanıt: İstek >> HTTP'deki Gönder.
@@ -511,37 +511,69 @@ fiil oluştur |Olay Al|: Tam Sayı Oturum, Tam Sayı Süre {
     İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
     Bağlı: Oturum, "bagli" >> Koleksiyon'daki Sözlük'teki Al.
     OlayTürü: 4.
-    MetinOku: 0.
     WS: Oturum, "ws" >> Koleksiyon'daki Sözlük'teki Al.
     Beklenebilir: 0.
+    BaytVeri: 0.
     Token: "".
     HamMesaj: "".
     TemizHam: "".
     TokenUz: 0.
     SızıntıVar: 0.
+    JsonHam: "".
+    KontrolVar: 0.
+    VarN: 0.
+    VarR: 0.
+    VarT: 0.
+    SanUz: 0.
+    Sanİndis: 0.
+    SanTırnak: 0.
+    SanKaçış: 0.
+    SanSonuç: "".
+    SanK: "".
+    Sanİşlendi: 0.
+    KırpJson: "".
+    KırpUz: 0.
+    İlkK: "".
+    JsonUygun: 0.
     Belge: 0.
     BelgeTürü: "".
     MetinDeğer: "".
-    Anahtarlar: [].
-    Birleşik: "".
-    AnahtarSeti: "".
-    Eylem: "".
-    EylemVar: 0.
-    KanalVar: 0.
-    KanalDeğer: "".
-    KullanıcıVar: 0.
-    KullanıcıDeğer: 0.
-    GrupVar: 0.
-    GrupDeğer: 0.
-    GönderiVar: 0.
-    GönderiDeğer: 0.
-    TransferVar: 0.
-    TransferDeğer: 0.
-    MesajVar: 0.
-    AltNesneMi: 0.
+    KanJson: "".
+    TipSözlük: 0.
+    KanUz: 0.
+    İndis: 0.
+    Derinlik: 0.
+    Tırnakta: 0.
+    Kaçış: 0.
+    Aşama: 0.
+    MevcutAnahtar: "".
+    AnahtarBaş: 0.
+    AnahtarUz: 0.
+    SayıOndalık: 0.
+    K: "".
+    İşlendi: 0.
+    Sıra: 0.
+    JsonAd: "".
+    OlayAd: "".
+    TipVar: 0.
+    AlanTipi: "".
+    YazıSonuç: "".
+    HamTam: 0.
+    HamOnd: 0.0.
     AltBelge: 0.
-    AltJson: "".
-    MesajMetin: "".
+    HamListe: [].
+    TamSonuç: 0.
+    TamVar: 0.
+    SayıYazı: "".
+    SayıYazıUz: 0.
+    Sayıİndis: 0.
+    SayıBaş: 0.
+    RakamSayısı: 0.
+    RakamGeçerli: 0.
+    RK: "".
+    RakamMı: 0.
+    İlkRK: "".
+    AralıkGeçerli: 0.
 
     İptal = 1 ise {
         Olay, "tur", "iptal" >> Koleksiyon'daki Sözlük'teki Koy.
@@ -566,9 +598,18 @@ fiil oluştur |Olay Al|: Tam Sayı Oturum, Tam Sayı Süre {
         OlayTürü = 4 ise {
             Olay, "tur", "kapali" >> Koleksiyon'daki Sözlük'teki Koy.
         }
-        OlayTürü = 1 ise { MetinOku: 1. }
-        OlayTürü = 3 ise { MetinOku: 1. }
-        MetinOku = 1 ise {
+        // PONG (3) ve ikili (2) çerçevelerini metin beklemeden boşalt (NP_E_EMPTY çökmesini önler).
+        OlayTürü = 3 ise {
+            BaytVeri: WS, 1000 >> WebSocket'teki BaytAl.
+            BaytVeri >> Bayt'taki Kapat.
+            Olay, "tur", "pong" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+        OlayTürü = 2 ise {
+            BaytVeri: WS, 1000 >> WebSocket'teki BaytAl.
+            BaytVeri >> Bayt'taki Kapat.
+            Olay, "tur", "ikili" >> Koleksiyon'daki Sözlük'teki Koy.
+        }
+        OlayTürü = 1 ise {
             Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
             HamMesaj: WS, Süre >> WebSocket'teki Al.
 
@@ -582,87 +623,463 @@ fiil oluştur |Olay Al|: Tam Sayı Oturum, Tam Sayı Süre {
             }
             Olay, "ham", TemizHam >> Koleksiyon'daki Sözlük'teki Koy.
 
-            Belge: HamMesaj >> JSON'daki Ayrıştır.
-            BelgeTürü: Belge >> JSON'daki Tür.
-
-            BelgeTürü = "yazı" ise {
-                MetinDeğer: Belge >> JSON'daki Değer.
-                MetinDeğer = "CONNECTED" ise {
-                    Olay, "tur", "baglandi" >> Koleksiyon'daki Sözlük'teki Koy.
-                    Olay, "eylem", "connected" >> Koleksiyon'daki Sözlük'teki Koy.
-                }
-                MetinDeğer = "AUTH_PROBLEM" ise {
-                    Olay, "tur", "yetki_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
-                    Olay, "eylem", "auth_problem" >> Koleksiyon'daki Sözlük'teki Koy.
-                    Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
-                    Oturum, "durum", "yetki_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
-                    Oturum, "son_hata", "YETKI_HATASI" >> Koleksiyon'daki Sözlük'teki Koy.
+            // Topluyo sunucusundan gelen kaçışsız \n, \r, \t karakterlerini yalnızca JSON dizgileri içinde kaçışla.
+            JsonHam: HamMesaj.
+            KontrolVar: 0.
+            VarN: JsonHam, "\n" >> Metin'deki İçerir.
+            VarN = 1 ise { KontrolVar: 1. }
+            VarR: JsonHam, "\r" >> Metin'deki İçerir.
+            VarR = 1 ise { KontrolVar: 1. }
+            VarT: JsonHam, "\t" >> Metin'deki İçerir.
+            VarT = 1 ise { KontrolVar: 1. }
+            KontrolVar = 1 ise {
+                SanUz: JsonHam >> Metin'deki Uzunluk.
+                Sanİndis: 0.
+                SanTırnak: 0.
+                SanKaçış: 0.
+                SanSonuç: "".
+                SanUz = 0 değil ise {
+                    {
+                        SanK: JsonHam, Sanİndis, 1 >> Metin'deki Parçala.
+                        Sanİşlendi: 0.
+                        SanTırnak = 1 ise {
+                            SanKaçış = 1 ise {
+                                SanKaçış: 0.
+                                SanSonuç: SanSonuç + SanK.
+                                Sanİşlendi: 1.
+                            }
+                            Sanİşlendi = 0 ise {
+                                SanK = "\\" ise {
+                                    SanKaçış: 1.
+                                    SanSonuç: SanSonuç + SanK.
+                                    Sanİşlendi: 1.
+                                }
+                            }
+                            Sanİşlendi = 0 ise {
+                                SanK = "\"" ise {
+                                    SanTırnak: 0.
+                                    SanSonuç: SanSonuç + SanK.
+                                    Sanİşlendi: 1.
+                                }
+                            }
+                            Sanİşlendi = 0 ise {
+                                SanK = "\n" ise {
+                                    SanSonuç: SanSonuç + "\\n".
+                                    Sanİşlendi: 1.
+                                }
+                            }
+                            Sanİşlendi = 0 ise {
+                                SanK = "\r" ise {
+                                    SanSonuç: SanSonuç + "\\r".
+                                    Sanİşlendi: 1.
+                                }
+                            }
+                            Sanİşlendi = 0 ise {
+                                SanK = "\t" ise {
+                                    SanSonuç: SanSonuç + "\\t".
+                                    Sanİşlendi: 1.
+                                }
+                            }
+                            Sanİşlendi = 0 ise {
+                                SanSonuç: SanSonuç + SanK.
+                                Sanİşlendi: 1.
+                            }
+                        }
+                        Sanİşlendi = 0 ise {
+                            SanK = "\"" ise {
+                                SanTırnak: 1.
+                            }
+                            SanSonuç: SanSonuç + SanK.
+                        }
+                        Sanİndis: Sanİndis + 1.
+                        Sanİndis = SanUz değil ise tekrarla.
+                    }
+                    JsonHam: SanSonuç.
                 }
             }
 
-            BelgeTürü = "sözlük" ise {
-                Olay, "tur", "olay" >> Koleksiyon'daki Sözlük'teki Koy.
-                Anahtarlar: Belge >> JSON'daki Anahtarlar.
-                Birleşik: Anahtarlar, "|" >> Metin'deki Birleştir.
-                AnahtarSeti: "|" + Birleşik + "|".
-
-                Eylem: "".
-                EylemVar: AnahtarSeti, "|action|" >> Metin'deki İçerir.
-                EylemVar = 1 ise {
-                    Eylem: Belge, "action" >> JSON'daki Alan.
-                    Olay, "eylem", Eylem >> Koleksiyon'daki Sözlük'teki Koy.
-                }
-
-                KanalVar: AnahtarSeti, "|channel_id|" >> Metin'deki İçerir.
-                KanalVar = 1 ise {
-                    KanalDeğer: Belge, "channel_id" >> JSON'daki Alan.
-                    Olay, "kanal_id", KanalDeğer >> Koleksiyon'daki Sözlük'teki Koy.
-                }
-
-                KullanıcıVar: AnahtarSeti, "|user_id|" >> Metin'deki İçerir.
-                KullanıcıVar = 1 ise {
-                    KullanıcıDeğer: Belge, "user_id" >> JSON'daki Alan.
-                    Olay, "kullanici_id", KullanıcıDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
-                }
-
-                GrupVar: AnahtarSeti, "|group_id|" >> Metin'deki İçerir.
-                GrupVar = 1 ise {
-                    GrupDeğer: Belge, "group_id" >> JSON'daki Alan.
-                    Olay, "grup_id", GrupDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
-                }
-
-                GönderiVar: AnahtarSeti, "|post_id|" >> Metin'deki İçerir.
-                GönderiVar = 1 ise {
-                    GönderiDeğer: Belge, "post_id" >> JSON'daki Alan.
-                    Olay, "gonderi_id", GönderiDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
-                }
-
-                TransferVar: AnahtarSeti, "|transfer_id|" >> Metin'deki İçerir.
-                TransferVar = 1 ise {
-                    TransferDeğer: Belge, "transfer_id" >> JSON'daki Alan.
-                    Olay, "transfer_id", TransferDeğer >> Koleksiyon'daki Sözlük'teki KoyTam.
-                }
-
-                MesajVar: AnahtarSeti, "|message|" >> Metin'deki İçerir.
-                MesajVar = 1 ise {
-                    AltNesneMi: 0.
-                    Eylem = "post/bumote" ise { AltNesneMi: 1. }
-                    Eylem = "turbo/transfer" ise { AltNesneMi: 1. }
-
-                    AltNesneMi = 1 ise {
-                        AltBelge: Belge, "message" >> JSON'daki Alan.
-                        AltJson: AltBelge >> JSON'daki Üret.
-                        AltBelge >> JSON'daki Kapat.
-                        Olay, "mesaj", AltJson >> Koleksiyon'daki Sözlük'teki Koy.
-                    }
-                    AltNesneMi = 0 ise {
-                        MesajMetin: Belge, "message" >> JSON'daki Alan.
-                        Olay, "mesaj", MesajMetin >> Koleksiyon'daki Sözlük'teki Koy.
-                    }
-                }
+            KırpJson: JsonHam >> Metin'deki Kırp.
+            KırpUz: KırpJson >> Metin'deki Uzunluk.
+            JsonUygun: 0.
+            KırpUz = 0 değil ise {
+                İlkK: KırpJson, 0, 1 >> Metin'deki Parçala.
+                İlkK = "{" ise { JsonUygun: 1. }
+                İlkK = "[" ise { JsonUygun: 1. }
+                İlkK = "\"" ise { JsonUygun: 1. }
+                İlkK = "t" ise { JsonUygun: 1. }
+                İlkK = "f" ise { JsonUygun: 1. }
+                İlkK = "n" ise { JsonUygun: 1. }
+                İlkK = "-" ise { JsonUygun: 1. }
+                İlkK = "0" ise { JsonUygun: 1. }
+                İlkK = "1" ise { JsonUygun: 1. }
+                İlkK = "2" ise { JsonUygun: 1. }
+                İlkK = "3" ise { JsonUygun: 1. }
+                İlkK = "4" ise { JsonUygun: 1. }
+                İlkK = "5" ise { JsonUygun: 1. }
+                İlkK = "6" ise { JsonUygun: 1. }
+                İlkK = "7" ise { JsonUygun: 1. }
+                İlkK = "8" ise { JsonUygun: 1. }
+                İlkK = "9" ise { JsonUygun: 1. }
             }
 
-            Belge >> JSON'daki Kapat.
+            JsonUygun = 0 ise {
+                Olay, "tur", "ham" >> Koleksiyon'daki Sözlük'teki Koy.
+            }
+
+            JsonUygun = 1 ise {
+                Belge: KırpJson >> JSON'daki Ayrıştır.
+                BelgeTürü: Belge >> JSON'daki Tür.
+
+                BelgeTürü = "yazı" ise {
+                    MetinDeğer: Belge >> JSON'daki Değer.
+                    MetinDeğer = "CONNECTED" ise {
+                        Olay, "tur", "baglandi" >> Koleksiyon'daki Sözlük'teki Koy.
+                        Olay, "eylem", "connected" >> Koleksiyon'daki Sözlük'teki Koy.
+                    }
+                    MetinDeğer = "AUTH_PROBLEM" ise {
+                        Olay, "tur", "yetki_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+                        Olay, "eylem", "auth_problem" >> Koleksiyon'daki Sözlük'teki Koy.
+                        Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
+                        Oturum, "durum", "yetki_hatasi" >> Koleksiyon'daki Sözlük'teki Koy.
+                        Oturum, "son_hata", "YETKI_HATASI" >> Koleksiyon'daki Sözlük'teki Koy.
+                    }
+                }
+
+                BelgeTürü = "sözlük" ise {
+                    Olay, "tur", "olay" >> Koleksiyon'daki Sözlük'teki Koy.
+
+                    // Kanonik JSON üzerinden üst düzey alan tiplerini tek geçişte çıkar (sayı/yazı/null/nesne/liste).
+                    KanJson: Belge >> JSON'daki Üret.
+                    TipSözlük: Koleksiyon'daki Sözlük'teki Oluştur.
+                    KanUz: KanJson >> Metin'deki Uzunluk.
+                    İndis: 0.
+                    Derinlik: 0.
+                    Tırnakta: 0.
+                    Kaçış: 0.
+                    Aşama: 0.
+                    MevcutAnahtar: "".
+                    AnahtarBaş: 0.
+                    SayıOndalık: 0.
+
+                    KanUz = 0 değil ise {
+                        {
+                            K: KanJson, İndis, 1 >> Metin'deki Parçala.
+                            İşlendi: 0.
+
+                            Tırnakta = 1 ise {
+                                Kaçış = 1 ise {
+                                    Kaçış: 0.
+                                    İşlendi: 1.
+                                }
+                                İşlendi = 0 ise {
+                                    K = "\\" ise {
+                                        Kaçış: 1.
+                                        İşlendi: 1.
+                                    }
+                                }
+                                İşlendi = 0 ise {
+                                    K = "\"" ise {
+                                        Tırnakta: 0.
+                                        Derinlik = 1 ise {
+                                            Aşama = 1 ise {
+                                                AnahtarUz: İndis - AnahtarBaş.
+                                                MevcutAnahtar: KanJson, AnahtarBaş, AnahtarUz >> Metin'deki Parçala.
+                                                Aşama: 2.
+                                            }
+                                        }
+                                        İşlendi: 1.
+                                    }
+                                }
+                                İşlendi: 1.
+                            }
+
+                            İşlendi = 0 ise {
+                                Derinlik = 1 ise {
+                                    Aşama = 3 ise {
+                                        K = "\"" ise {
+                                            TipSözlük, MevcutAnahtar, "yazi" >> Koleksiyon'daki Sözlük'teki Koy.
+                                            Tırnakta: 1.
+                                            Aşama: 5.
+                                            İşlendi: 1.
+                                        }
+                                        İşlendi = 0 ise {
+                                            K = "{" ise {
+                                                TipSözlük, MevcutAnahtar, "sozluk" >> Koleksiyon'daki Sözlük'teki Koy.
+                                                Derinlik: 2.
+                                                Aşama: 5.
+                                                İşlendi: 1.
+                                            }
+                                        }
+                                        İşlendi = 0 ise {
+                                            K = "[" ise {
+                                                TipSözlük, MevcutAnahtar, "liste" >> Koleksiyon'daki Sözlük'teki Koy.
+                                                Derinlik: 2.
+                                                Aşama: 5.
+                                                İşlendi: 1.
+                                            }
+                                        }
+                                        İşlendi = 0 ise {
+                                            K = "t" ise {
+                                                TipSözlük, MevcutAnahtar, "mantik" >> Koleksiyon'daki Sözlük'teki Koy.
+                                                Aşama: 5.
+                                                İşlendi: 1.
+                                            }
+                                        }
+                                        İşlendi = 0 ise {
+                                            K = "f" ise {
+                                                TipSözlük, MevcutAnahtar, "mantik" >> Koleksiyon'daki Sözlük'teki Koy.
+                                                Aşama: 5.
+                                                İşlendi: 1.
+                                            }
+                                        }
+                                        İşlendi = 0 ise {
+                                            K = "n" ise {
+                                                TipSözlük, MevcutAnahtar, "null" >> Koleksiyon'daki Sözlük'teki Koy.
+                                                Aşama: 5.
+                                                İşlendi: 1.
+                                            }
+                                        }
+                                        İşlendi = 0 ise {
+                                            SayıOndalık: 0.
+                                            Aşama: 4.
+                                            İşlendi: 1.
+                                        }
+                                    }
+                                }
+                            }
+
+                            İşlendi = 0 ise {
+                                Derinlik = 1 ise {
+                                    Aşama = 4 ise {
+                                        K = "." ise { SayıOndalık: 1. }
+                                        K = "e" ise { SayıOndalık: 1. }
+                                        K = "E" ise { SayıOndalık: 1. }
+                                        K = "," ise {
+                                            SayıOndalık = 1 ise {
+                                                TipSözlük, MevcutAnahtar, "ondalik" >> Koleksiyon'daki Sözlük'teki Koy.
+                                            }
+                                            SayıOndalık = 0 ise {
+                                                TipSözlük, MevcutAnahtar, "tam" >> Koleksiyon'daki Sözlük'teki Koy.
+                                            }
+                                            Aşama: 0.
+                                            İşlendi: 1.
+                                        }
+                                        İşlendi = 0 ise {
+                                            K = "}" ise {
+                                                SayıOndalık = 1 ise {
+                                                    TipSözlük, MevcutAnahtar, "ondalik" >> Koleksiyon'daki Sözlük'teki Koy.
+                                                }
+                                                SayıOndalık = 0 ise {
+                                                    TipSözlük, MevcutAnahtar, "tam" >> Koleksiyon'daki Sözlük'teki Koy.
+                                                }
+                                                Derinlik: 0.
+                                                Aşama: 0.
+                                                İşlendi: 1.
+                                            }
+                                        }
+                                        İşlendi: 1.
+                                    }
+                                }
+                            }
+
+                            İşlendi = 0 ise {
+                                K = "\"" ise {
+                                    Tırnakta: 1.
+                                    Derinlik = 1 ise {
+                                        Aşama = 0 ise {
+                                            AnahtarBaş: İndis + 1.
+                                            Aşama: 1.
+                                        }
+                                    }
+                                    İşlendi: 1.
+                                }
+                            }
+                            İşlendi = 0 ise {
+                                K = "{" ise {
+                                    Derinlik: Derinlik + 1.
+                                    Derinlik = 1 ise { Aşama: 0. }
+                                    İşlendi: 1.
+                                }
+                            }
+                            İşlendi = 0 ise {
+                                K = "[" ise {
+                                    Derinlik: Derinlik + 1.
+                                    İşlendi: 1.
+                                }
+                            }
+                            İşlendi = 0 ise {
+                                K = "}" ise {
+                                    Derinlik: Derinlik - 1.
+                                    İşlendi: 1.
+                                }
+                            }
+                            İşlendi = 0 ise {
+                                K = "]" ise {
+                                    Derinlik: Derinlik - 1.
+                                    İşlendi: 1.
+                                }
+                            }
+                            İşlendi = 0 ise {
+                                K = ":" ise {
+                                    Derinlik = 1 ise {
+                                        Aşama = 2 ise { Aşama: 3. }
+                                    }
+                                    İşlendi: 1.
+                                }
+                            }
+                            İşlendi = 0 ise {
+                                K = "," ise {
+                                    Derinlik = 1 ise {
+                                        Aşama = 5 ise { Aşama: 0. }
+                                    }
+                                    İşlendi: 1.
+                                }
+                            }
+
+                            İndis: İndis + 1.
+                            İndis = KanUz değil ise tekrarla.
+                        }
+                    }
+
+                    // Metin alanları (action -> eylem, channel_id -> kanal_id, message -> mesaj):
+                    // Sunucu sayı, yazı, nesne, liste veya null gönderse bile güvenle Yazı'ya çevrilir.
+                    Sıra: 1.
+                    {
+                        JsonAd: "".
+                        OlayAd: "".
+                        Sıra = 1 ise { JsonAd: "action". OlayAd: "eylem". }
+                        Sıra = 2 ise { JsonAd: "channel_id". OlayAd: "kanal_id". }
+                        Sıra = 3 ise { JsonAd: "message". OlayAd: "mesaj". }
+
+                        TipVar: TipSözlük, JsonAd >> Koleksiyon'daki Sözlük'teki VarMı.
+                        TipVar = 1 ise {
+                            AlanTipi: TipSözlük, JsonAd >> Koleksiyon'daki Sözlük'teki Al.
+                            YazıSonuç: "".
+                            AlanTipi = "yazi" ise {
+                                YazıSonuç: Belge, JsonAd >> JSON'daki Alan.
+                            }
+                            AlanTipi = "tam" ise {
+                                HamTam: Belge, JsonAd >> JSON'daki Alan.
+                                YazıSonuç: HamTam >> Metin'deki YazıyaÇevir.
+                            }
+                            AlanTipi = "mantik" ise {
+                                HamTam: Belge, JsonAd >> JSON'daki Alan.
+                                YazıSonuç: HamTam >> Metin'deki YazıyaÇevir.
+                            }
+                            AlanTipi = "ondalik" ise {
+                                HamOnd: Belge, JsonAd >> JSON'daki Alan.
+                                YazıSonuç: HamOnd >> Metin'deki OndalığıYazıyaÇevir.
+                            }
+                            AlanTipi = "sozluk" ise {
+                                AltBelge: Belge, JsonAd >> JSON'daki Alan.
+                                YazıSonuç: AltBelge >> JSON'daki Üret.
+                                AltBelge >> JSON'daki Kapat.
+                            }
+                            AlanTipi = "liste" ise {
+                                HamListe: Belge, JsonAd >> JSON'daki Alan.
+                                YazıSonuç: HamListe >> JSON'daki ListeÜret.
+                            }
+                            Olay, OlayAd, YazıSonuç >> Koleksiyon'daki Sözlük'teki Koy.
+                        }
+
+                        Sıra: Sıra + 1.
+                        Sıra = 4 değil ise tekrarla.
+                    }
+
+                    // Tam sayı alanları (user_id, group_id, post_id, transfer_id):
+                    // Sunucu tam sayı veya sayısal metin ("1001") ya da null gönderse bile güvenle Tam Sayı'ya çevrilir.
+                    Sıra: 1.
+                    {
+                        JsonAd: "".
+                        OlayAd: "".
+                        Sıra = 1 ise { JsonAd: "user_id". OlayAd: "kullanici_id". }
+                        Sıra = 2 ise { JsonAd: "group_id". OlayAd: "grup_id". }
+                        Sıra = 3 ise { JsonAd: "post_id". OlayAd: "gonderi_id". }
+                        Sıra = 4 ise { JsonAd: "transfer_id". OlayAd: "transfer_id". }
+
+                        TipVar: TipSözlük, JsonAd >> Koleksiyon'daki Sözlük'teki VarMı.
+                        TipVar = 1 ise {
+                            AlanTipi: TipSözlük, JsonAd >> Koleksiyon'daki Sözlük'teki Al.
+                            TamSonuç: 0.
+                            TamVar: 0.
+                            AlanTipi = "tam" ise {
+                                TamSonuç: Belge, JsonAd >> JSON'daki Alan.
+                                TamVar: 1.
+                            }
+                            AlanTipi = "mantik" ise {
+                                TamSonuç: Belge, JsonAd >> JSON'daki Alan.
+                                TamVar: 1.
+                            }
+                            AlanTipi = "yazi" ise {
+                                SayıYazı: Belge, JsonAd >> JSON'daki Alan.
+                                SayıYazı: SayıYazı >> Metin'deki Kırp.
+                                SayıYazıUz: SayıYazı >> Metin'deki Uzunluk.
+                                SayıYazıUz = 0 değil ise {
+                                    SayıBaş: 0.
+                                    İlkRK: SayıYazı, 0, 1 >> Metin'deki Parçala.
+                                    İlkRK = "-" ise { SayıBaş: 1. }
+                                    RakamSayısı: SayıYazıUz - SayıBaş.
+                                    AralıkGeçerli: 0.
+                                    RakamSayısı = 1 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 2 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 3 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 4 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 5 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 6 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 7 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 8 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 9 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 10 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 11 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 12 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 13 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 14 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 15 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 16 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 17 ise { AralıkGeçerli: 1. }
+                                    RakamSayısı = 18 ise { AralıkGeçerli: 1. }
+
+                                    AralıkGeçerli = 1 ise {
+                                        Sayıİndis: SayıBaş.
+                                        RakamGeçerli: 1.
+                                        {
+                                            RK: SayıYazı, Sayıİndis, 1 >> Metin'deki Parçala.
+                                            RakamMı: 0.
+                                            RK = "0" ise { RakamMı: 1. }
+                                            RK = "1" ise { RakamMı: 1. }
+                                            RK = "2" ise { RakamMı: 1. }
+                                            RK = "3" ise { RakamMı: 1. }
+                                            RK = "4" ise { RakamMı: 1. }
+                                            RK = "5" ise { RakamMı: 1. }
+                                            RK = "6" ise { RakamMı: 1. }
+                                            RK = "7" ise { RakamMı: 1. }
+                                            RK = "8" ise { RakamMı: 1. }
+                                            RK = "9" ise { RakamMı: 1. }
+                                            RakamMı = 0 ise { RakamGeçerli: 0. }
+                                            Sayıİndis: Sayıİndis + 1.
+                                            Sayıİndis = SayıYazıUz değil ise tekrarla.
+                                        }
+                                        RakamGeçerli = 1 ise {
+                                            TamSonuç: SayıYazı >> Metin'deki SayıyaÇevir.
+                                            TamVar: 1.
+                                        }
+                                    }
+                                }
+                            }
+                            TamVar = 1 ise {
+                                Olay, OlayAd, TamSonuç >> Koleksiyon'daki Sözlük'teki KoyTam.
+                            }
+                        }
+
+                        Sıra: Sıra + 1.
+                        Sıra = 5 değil ise tekrarla.
+                    }
+
+                    TipSözlük >> Koleksiyon'daki Kapat.
+                }
+
+                Belge >> JSON'daki Kapat.
+            }
         }
     }
 
