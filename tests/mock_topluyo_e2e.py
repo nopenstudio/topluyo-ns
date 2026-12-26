@@ -33,17 +33,19 @@ RUNTIME_ASAN = NOPENOS_BUILD / "asan/nopenruntime"
 
 SDK_NATIVE_VERBS = [
     "Ağ.Aç", "Ağ.Kapat",
+    "Bayt.Kapat",
     "HTTP.İstekOluştur", "HTTP.BaşlıkEkle", "HTTP.GövdeAyarla", "HTTP.Gönder",
     "HTTP.DurumKodu", "HTTP.BaşlıkAl", "HTTP.Başlıklar", "HTTP.Gövde", "HTTP.Kapat",
     "WebSocket.Bağlan", "WebSocket.MetinGönder", "WebSocket.PingGönder",
-    "WebSocket.Bekle", "WebSocket.Al", "WebSocket.Kapat",
-    "JSON.Ayrıştır", "JSON.Üret", "JSON.YazıÜret", "JSON.Değer", "JSON.Alan",
+    "WebSocket.Bekle", "WebSocket.Al", "WebSocket.BaytAl", "WebSocket.Kapat",
+    "JSON.Ayrıştır", "JSON.Üret", "JSON.ListeÜret", "JSON.YazıÜret", "JSON.Değer", "JSON.Alan",
     "JSON.Anahtarlar", "JSON.Tür", "JSON.Kapat",
     "Koleksiyon.Sözlük.Oluştur", "Koleksiyon.Sözlük.Koy", "Koleksiyon.Sözlük.KoyTam",
     "Koleksiyon.Sözlük.Al", "Koleksiyon.Sözlük.VarMı", "Koleksiyon.Sözlük.Sil",
     "Koleksiyon.Kapat",
     "Metin.Uzunluk", "Metin.Parçala", "Metin.Böl", "Metin.Birleştir", "Metin.Kırp",
     "Metin.Değiştir", "Metin.İçerir", "Metin.BaşlarMı", "Metin.BiterMi", "Metin.KüçükHarf",
+    "Metin.SayıyaÇevir", "Metin.YazıyaÇevir", "Metin.OndalığıYazıyaÇevir",
 ]
 
 
@@ -273,12 +275,16 @@ class MockTopluyoServer:
         self.events.append("ws_connected")
 
         if self.mode == "sdk_features":
-            # Expect Ping -> reply Pong
+            # 1. Expect Ping -> reply ONLY Pong (wait for client's second Ping to prove Olay Al returned "pong" without waiting for text!)
             op, pl = ws_recv_masked(conn)
             assert op == 0x9 and pl == b"kalp"
             self.events.append("ws_ping")
             ws_send(conn, 0xA, pl)
-            # Send post/bumote event with nested JSON object
+            op2, pl2 = ws_recv_masked(conn)
+            assert op2 == 0x9 and pl2 == b"sonra"
+            self.events.append("ws_ping2")
+            ws_send(conn, 0xA, pl2)
+            # 2. Send post/bumote event with nested JSON object
             ws_send(conn, 0x1, json.dumps({
                 "action": "post/bumote",
                 "message": {"form": {"ad": "Nopen"}, "submit": "Gonder"},
@@ -286,7 +292,22 @@ class MockTopluyoServer:
                 "user_id": 8000,
             }).encode("utf-8"))
             self.events.append("ws_bumote_sent")
-            # Expect clean Close 1000 after TopluyoİptalEt + TopluyoKapat
+            # 3. Send real-world mixed-type post/add with int channel_id, string user_id & group_id, null post_id,
+            #    and raw unescaped newline/tab inside the JSON message string (matching live Topluyo server quirks).
+            raw_mixed = (
+                '{"action":"post/add","channel_id":42158,"user_id":"9001",'
+                '"group_id":"77","post_id":null,"message":"!durum ekstra\n\tsatir2"}'
+            )
+            ws_send(conn, 0x1, raw_mixed.encode("utf-8"))
+            self.events.append("ws_mixed_sent")
+            # 4. Send event with array message and null channel_id
+            ws_send(conn, 0x1, json.dumps({
+                "action": "custom/list",
+                "channel_id": None,
+                "message": ["a", 1],
+            }).encode("utf-8"))
+            self.events.append("ws_array_sent")
+            # Expect clean Close 1000 after İptal Et + Kapat
             op, pl = ws_recv_masked(conn)
             assert op == 0x8 and struct.unpack("!H", pl[:2])[0] == 1000
             self.events.append("ws_close_1000")
@@ -394,7 +415,7 @@ def main():
         run_cmd([
             DOTNET, str(COMPILER), "validate", str(bad_ns),
             "--reference", str(nbl_path),
-            *native_compile_args(aliases, [], extra_manifests=("os.ag", "os.json", "os.koleksiyon", "os.metin")),
+            *native_compile_args(aliases, [], extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin")),
             "--import", "Topluyo.Oturum Aç", module_name, "oturum aç",
         ], expected=1)
         print("PASS parenthesized-call syntax rejected")
@@ -414,13 +435,13 @@ def main():
             *native_compile_args(
                 aliases,
                 ["Sistem.ArgümanSayısı", "Sistem.Argüman"],
-                extra_manifests=("os.ag", "os.json", "os.koleksiyon", "os.metin"),
+                extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin"),
             ),
             *lib_imports,
         ])
         print(f"PASS examples/yanki-bot.ns -> yanki-bot.app ({yanki_app.stat().st_size} bytes)")
 
-        # 4. Compile auxiliary SDK surface test (Topluyo'daki Token Adı, Topluyo'yu Temel Al, ping, poll, bumote, cancel)
+        # 4. Compile auxiliary SDK surface test (Topluyo'daki Token Adı, Topluyo'yu Temel Al, ping/pong, mixed JSON, bumote, cancel)
         features_ns = work / "sdk_features.ns"
         features_ns.write_text("""
 Topluyo'yu Temel Al.
@@ -448,9 +469,20 @@ Oturum: Token, Taban, WsAdres, 0 >> Özel Oturum Aç.
 Bağ: Oturum, 5000 >> Bağlan.
 Bağ tut.
 
-// Ping + Bekle + bumote nesne ayrıştırma + İptal
+// 1. Tek başına Ping -> Pong (sonrasında metin gelmeden çökmeden "pong" dönmeli!)
 Ping Sonuç: Oturum, "kalp" >> Ping Gönder.
 Ping Sonuç tut.
+Olay0: Oturum, 5000 >> Olay Al.
+Tür0: Olay0, "tur" >> Metin Al.
+Tür0 tut.
+Olay0 >> Kayıt Kapat.
+
+// İkinci Ping + Pong boşaltma
+Ping Sonuç2: Oturum, "sonra" >> Ping Gönder.
+Olay0b: Oturum, 5000 >> Olay Al.
+Olay0b >> Kayıt Kapat.
+
+// 2. post/bumote nesne ayrıştırma
 Olay1: Oturum, 5000 >> Olay Al.
 Tür1: Olay1, "tur" >> Metin Al.
 Eylem1: Olay1, "eylem" >> Metin Al.
@@ -459,6 +491,29 @@ Tür1 tut.
 Eylem1 tut.
 Post Id tut.
 Olay1 >> Kayıt Kapat.
+
+// 3. Canlı karma tipli post/add (sayı channel_id, metin user_id/group_id, null post_id, kaçışsız newline/tab)
+OlayM: Oturum, 5000 >> Olay Al.
+KanalM: OlayM, "kanal_id" >> Metin Al.
+KulM: OlayM, "kullanici_id" >> Sayı Al.
+GrupM: OlayM, "grup_id" >> Sayı Al.
+PostM: OlayM, "gonderi_id" >> Sayı Al.
+MesajM: OlayM, "mesaj" >> Metin Al.
+KanalM tut.
+KulM tut.
+GrupM tut.
+PostM tut.
+KomM: MesajM, "!" >> Komut Ayrıştır.
+KomMAd: KomM, "komut" >> Metin Al.
+KomMAd tut.
+KomM >> Kayıt Kapat.
+OlayM >> Kayıt Kapat.
+
+// 4. Liste mesaj + null channel_id
+OlayL: Oturum, 5000 >> Olay Al.
+MesajL: OlayL, "mesaj" >> Metin Al.
+MesajL tut.
+OlayL >> Kayıt Kapat.
 
 // cancel_flag / SDK iptal bayrağı ile temiz kapanış
 Oturum >> İptal Et.
@@ -477,7 +532,7 @@ Oturum >> Kapat.
             *native_compile_args(
                 aliases,
                 ["Sistem.Argüman"],
-                extra_manifests=("os.ag", "os.json", "os.koleksiyon", "os.metin"),
+                extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin"),
             ),
             *lib_imports,
         ])
@@ -631,17 +686,25 @@ Oturum >> Kapat.
                     "= yankı\n",
                     "= merhaba dünya\n",
                     "= 1\n",
+                    "= pong\n",
                     "= olay\n",
                     "= post/bumote\n",
                     "= 61406\n",
+                    "= 42158\n",
+                    "= 9001\n",
+                    "= 77\n",
+                    "= 0\n",
+                    "= durum\n",
+                    '= ["a",1]\n',
                     "= iptal\n",
                 ):
                     assert expected in stdout, (expected, stdout)
                 assert srv_feat.events == [
                     "ws_open", "ws_auth_recv", "ws_connected",
-                    "ws_ping", "ws_bumote_sent", "ws_close_1000",
+                    "ws_ping", "ws_ping2", "ws_bumote_sent",
+                    "ws_mixed_sent", "ws_array_sent", "ws_close_1000",
                 ], srv_feat.events
-                print(f"PASS [{label}] SDK features (Ping, post/bumote, command args, cancel -> Close 1000)")
+                print(f"PASS [{label}] SDK features (standalone Pong, mixed JSON types, multiline, array, post/bumote, cancel -> Close 1000)")
             finally:
                 srv_feat.stop()
 
