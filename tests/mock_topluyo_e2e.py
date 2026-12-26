@@ -390,20 +390,21 @@ def main():
 
         # 2. Negative syntax gate: parenthesized call forbidden
         bad_ns = work / "bad_paren.ns"
-        bad_ns.write_text('TopluyoOturumOluştur("tok").\n', encoding="utf-8")
+        bad_ns.write_text('Topluyo\'daki Oturum Aç("tok").\n', encoding="utf-8")
         run_cmd([
             DOTNET, str(COMPILER), "validate", str(bad_ns),
             "--reference", str(nbl_path),
             *native_compile_args(aliases, [], extra_manifests=("os.ag", "os.json", "os.koleksiyon", "os.metin")),
-            "--import", "TopluyoOturumOluştur", module_name, "topluyooturumoluştur",
+            "--import", "Topluyo.Oturum Aç", module_name, "oturum aç",
         ], expected=1)
         print("PASS parenthesized-call syntax rejected")
 
         # 3. Compile examples/yanki-bot.ns -> yanki-bot.app
         yanki_app = work / "yanki-bot.app"
+        ns_prefix = pkg_meta.get("namespace", "Topluyo")
         lib_imports = []
         for e in pkg_meta["exports"]:
-            lib_imports += ["--import", e["name"], module_name, e["symbol"]]
+            lib_imports += ["--import", f"{ns_prefix}.{e['name']}", module_name, e["symbol"]]
 
         run_cmd([
             DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "examples/yanki-bot.ns"),
@@ -419,45 +420,53 @@ def main():
         ])
         print(f"PASS examples/yanki-bot.ns -> yanki-bot.app ({yanki_app.stat().st_size} bytes)")
 
-        # 4. Compile auxiliary SDK surface test (ping, poll, bumote, command args, cancel)
+        # 4. Compile auxiliary SDK surface test (Topluyo'daki Token Adı, Topluyo'yu Temel Al, ping, poll, bumote, cancel)
         features_ns = work / "sdk_features.ns"
         features_ns.write_text("""
+Topluyo'yu Temel Al.
+
 Token: 0 >> Sistem'deki Argüman.
 Taban: 1 >> Sistem'deki Argüman.
 WsAdres: 2 >> Sistem'deki Argüman.
 
+// Doğrudan nitelikli kullanım + Temel Al ile kısa kullanım
+Anahtar1: Topluyo'daki Token Adı.
+Anahtar2: Token Adı.
+Anahtar1 tut.
+Anahtar2 tut.
+
 // Komut ayrıştırma (çok kelimeli argüman + büyük/küçük harf)
-Kom: "  !YANKI merhaba dünya  ", "!" >> TopluyoKomutAyrıştır.
-KomAd: Kom, "komut" >> TopluyoMetinAl.
-KomArg: Kom, "arguman" >> TopluyoMetinAl.
-KomAd tut.
-KomArg tut.
-Kom >> TopluyoKayıtKapat.
+Kom: "  !YANKI merhaba dünya  ", "!" >> Komut Ayrıştır.
+Kom Ad: Kom, "komut" >> Metin Al.
+Kom Arg: Kom, "arguman" >> Metin Al.
+Kom Ad tut.
+Kom Arg tut.
+Kom >> Kayıt Kapat.
 
 // Düz metin olmayan HTTPS/WSS oturumu
-Oturum: Token, Taban, WsAdres, 0 >> TopluyoÖzelOturumOluştur.
-Bağ: Oturum, 5000 >> TopluyoBağlan.
+Oturum: Token, Taban, WsAdres, 0 >> Özel Oturum Aç.
+Bağ: Oturum, 5000 >> Bağlan.
 Bağ tut.
 
 // Ping + Bekle + bumote nesne ayrıştırma + İptal
-PingSonuç: Oturum, "kalp" >> TopluyoPingGönder.
-PingSonuç tut.
-Olay1: Oturum, 5000 >> TopluyoOlayAl.
-Tür1: Olay1, "tur" >> TopluyoMetinAl.
-Eylem1: Olay1, "eylem" >> TopluyoMetinAl.
-PostId: Olay1, "gonderi_id" >> TopluyoSayıAl.
+Ping Sonuç: Oturum, "kalp" >> Ping Gönder.
+Ping Sonuç tut.
+Olay1: Oturum, 5000 >> Olay Al.
+Tür1: Olay1, "tur" >> Metin Al.
+Eylem1: Olay1, "eylem" >> Metin Al.
+Post Id: Olay1, "gonderi_id" >> Sayı Al.
 Tür1 tut.
 Eylem1 tut.
-PostId tut.
-Olay1 >> TopluyoKayıtKapat.
+Post Id tut.
+Olay1 >> Kayıt Kapat.
 
 // cancel_flag / SDK iptal bayrağı ile temiz kapanış
-Oturum >> TopluyoİptalEt.
-Olay2: Oturum, 5000 >> TopluyoOlayAl.
-Tür2: Olay2, "tur" >> TopluyoMetinAl.
+Oturum >> İptal Et.
+Olay2: Oturum, 5000 >> Olay Al.
+Tür2: Olay2, "tur" >> Metin Al.
 Tür2 tut.
-Olay2 >> TopluyoKayıtKapat.
-Oturum >> TopluyoKapat.
+Olay2 >> Kayıt Kapat.
+Oturum >> Kapat.
 """, encoding="utf-8")
         features_app = work / "sdk_features.app"
         run_cmd([
@@ -568,7 +577,7 @@ Oturum >> TopluyoKapat.
                     "api": "/!api/post/add",
                     "data": {
                         "channel_id": "kanal-42",
-                        "text": "Aktifim - NopenScript Topluyo Bot v0.1.0",
+                        "text": "Aktifim - NopenScript Topluyo Bot v0.2.0",
                     },
                 }], srv_tls.rest_requests
                 assert srv_tls.events == [
@@ -603,7 +612,7 @@ Oturum >> TopluyoKapat.
             finally:
                 srv_loc.stop()
 
-            # Gate 7: Ping, nested post/bumote JSON cleanup, command parsing, cancel flag clean close
+            # Gate 7: Token Adı, Ping, nested post/bumote JSON cleanup, command parsing, cancel flag clean close
             srv_feat = MockTopluyoServer(mode="sdk_features", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
             srv_feat.start()
             try:
@@ -617,6 +626,7 @@ Oturum >> TopluyoKapat.
                     f"https://127.0.0.1:{srv_feat.port}/",
                     f"wss://127.0.0.1:{srv_feat.port}/!bot",
                 ], expected=0, env=env)
+                assert stdout.count("= TOPLUYO_BOT_TOKEN\n") == 2, stdout
                 for expected in (
                     "= yankı\n",
                     "= merhaba dünya\n",

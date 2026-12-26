@@ -1,13 +1,14 @@
 {
   "id": "topluyo-bot",
   "name": "Topluyo Bot SDK",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minOsApi": "3.5",
   "policies": [
     "os:ag"
   ],
   "artifact": "topluyo-bot.nbl",
-  "module": "topluyobot",
+  "module": "topluyo",
+  "namespace": "Topluyo",
   "protocolStatus": "LIVE_VERIFIED",
   "nativeProviders": [
     "os.ag",
@@ -15,91 +16,99 @@
     "os.koleksiyon",
     "os.metin"
   ],
-  "summary": "Saf NopenScript Topluyo Bot SDK (REST /!apis + RFC 6455 WebSocket /!bot, HTTPS/WSS varsayılan, 429 Retry-After, token gizliliği).",
+  "summary": "Saf NopenScript Topluyo Bot SDK — kısa, boşluklu `Topluyo'daki ...` ve `Topluyo'yu Temel Al.` uyumlu REST/WebSocket SDK (HTTPS/WSS, 429 Retry-After, token gizliliği).",
   "exports": [
     {
-      "name": "TopluyoOturumOluştur",
-      "symbol": "topluyooturumoluştur",
+      "name": "Token Adı",
+      "symbol": "token adı",
+      "kind": "fiil",
+      "params": [],
+      "returns": "Yazı",
+      "summary": "Topluyo bot token anahtar adını döndürür (\"TOPLUYO_BOT_TOKEN\")."
+    },
+    {
+      "name": "Oturum Aç",
+      "symbol": "oturum aç",
       "kind": "fiil",
       "params": [
         { "name": "Token", "type": "Yazı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "Varsayılan güvenli Topluyo uç noktalarıyla (https://topluyo.com/ ve wss://topluyo.com/!bot) bot oturumu oluşturur."
+      "summary": "Varsayılan güvenli Topluyo uç noktalarıyla (https://topluyo.com/ ve wss://topluyo.com/!bot) bot oturumu açar."
     },
     {
-      "name": "TopluyoÖzelOturumOluştur",
-      "symbol": "topluyoözeloturumoluştur",
+      "name": "Özel Oturum Aç",
+      "symbol": "özel oturum aç",
       "kind": "fiil",
       "params": [
         { "name": "Token", "type": "Yazı" },
-        { "name": "TabanAdres", "type": "Yazı" },
-        { "name": "WsAdres", "type": "Yazı" },
-        { "name": "YerelTest", "type": "Tam Sayı" }
+        { "name": "Taban", "type": "Yazı" },
+        { "name": "Ağ Geçidi", "type": "Yazı" },
+        { "name": "Yerel", "type": "Tam Sayı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "Özel REST/WebSocket adresleriyle oturum oluşturur; YerelTest=0 iken yalnızca https:// ve wss:// kabul eder."
+      "summary": "Özel REST/WebSocket adresleriyle oturum açar; Yerel=0 iken yalnızca https:// ve wss:// kabul eder."
     },
     {
-      "name": "TopluyoBağlan",
-      "symbol": "topluyobağlan",
+      "name": "Bağlan",
+      "symbol": "bağlan",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "ZamanAşımıMs", "type": "Tam Sayı" }
+        { "name": "Süre", "type": "Tam Sayı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "WebSocket ağ geçidine bağlanır, token kimlik doğrulamasını yapar ve CONNECTED/AUTH_PROBLEM el sıkışmasını tamamlar."
+      "summary": "WebSocket ağ geçidine bağlanır, token doğrulamasını yapar ve CONNECTED/AUTH_PROBLEM el sıkışmasını tamamlar."
     },
     {
-      "name": "TopluyoİstekGönder",
-      "symbol": "topluyoistekgönder",
+      "name": "İstek Gönder",
+      "symbol": "istek gönder",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "ApiYolu", "type": "Yazı" },
-        { "name": "VeriJson", "type": "Yazı" }
+        { "name": "Yol", "type": "Yazı" },
+        { "name": "Veri", "type": "Yazı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "POST /!apis uç noktasına Bearer yetkilendirmeli istek gönderir; 429 Retry-After başlığını okuyup sonuç sözlüğü döndürür."
+      "summary": "POST /!apis uç noktasına Bearer yetkilendirmeli istek gönderir; 429 Retry-After başlığını okuyup sonuç kaydı döndürür."
     },
     {
-      "name": "TopluyoMesajGönder",
-      "symbol": "topluyomesajgönder",
+      "name": "Mesaj Gönder",
+      "symbol": "mesaj gönder",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "KanalId", "type": "Yazı" },
-        { "name": "MesajMetni", "type": "Yazı" }
+        { "name": "Kanal", "type": "Yazı" },
+        { "name": "Mesaj", "type": "Yazı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "/!api/post/add üzerinden belirtilen kanala metin mesajı gönderir; 429 Retry-After destekli sonuç sözlüğü döndürür."
+      "summary": "/!api/post/add üzerinden belirtilen kanala metin mesajı gönderir; 429 Retry-After destekli sonuç kaydı döndürür."
     },
     {
-      "name": "TopluyoOlayBekle",
-      "symbol": "topluyoolaybekle",
+      "name": "Olay Bekle",
+      "symbol": "olay bekle",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "ZamanAşımıMs", "type": "Tam Sayı" }
+        { "name": "Süre", "type": "Tam Sayı" }
       ],
       "returns": "Tam Sayı",
       "summary": "cancel_flag ve iptal bayrağı uyumlu WebSocket olay beklemesi yapar (0=zaman_asimi, 1=metin, 2=bayt, 3=pong, 4=kapali)."
     },
     {
-      "name": "TopluyoOlayAl",
-      "symbol": "topluyoolayal",
+      "name": "Olay Al",
+      "symbol": "olay al",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "ZamanAşımıMs", "type": "Tam Sayı" }
+        { "name": "Süre", "type": "Tam Sayı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "Bir sonraki Topluyo WebSocket olayını okuyup ayrıştırılmış olay sözlüğü döndürür."
+      "summary": "Bir sonraki Topluyo WebSocket olayını okuyup ayrıştırılmış olay kaydı döndürür."
     },
     {
-      "name": "TopluyoPingGönder",
-      "symbol": "topluyopinggönder",
+      "name": "Ping Gönder",
+      "symbol": "ping gönder",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" },
@@ -109,19 +118,19 @@
       "summary": "WebSocket bağlantısını canlı tutmak için RFC 6455 Ping çerçevesi gönderir."
     },
     {
-      "name": "TopluyoKomutAyrıştır",
-      "symbol": "topluyokomutayrıştır",
+      "name": "Komut Ayrıştır",
+      "symbol": "komut ayrıştır",
       "kind": "fiil",
       "params": [
         { "name": "Mesaj", "type": "Yazı" },
-        { "name": "ÖnEk", "type": "Yazı" }
+        { "name": "Ön Ek", "type": "Yazı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "Mesaj metninden komut adını ve argümanını ayrıştırıp komut sözlüğü döndürür."
+      "summary": "Mesaj metninden komut adını ve argümanını ayrıştırıp komut kaydı döndürür."
     },
     {
-      "name": "TopluyoİptalEt",
-      "symbol": "topluyoiptalet",
+      "name": "İptal Et",
+      "symbol": "iptal et",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" }
@@ -130,18 +139,18 @@
       "summary": "Oturum iptal bayrağını işaretleyerek olay döngüsünü temiz biçimde durdurur."
     },
     {
-      "name": "TopluyoKapat",
-      "symbol": "topluyokapat",
+      "name": "Kapat",
+      "symbol": "kapat",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" }
       ],
       "returns": "-",
-      "summary": "WebSocket bağlantısını Close 1000 ile kapatır, ağ oturumunu serbest bırakır ve token'ı oturum sözlüğünden siler."
+      "summary": "WebSocket bağlantısını Close 1000 ile kapatır, ağ oturumunu serbest bırakır ve token'ı oturum kaydından siler."
     },
     {
-      "name": "TopluyoSonHata",
-      "symbol": "topluyosonhata",
+      "name": "Son Hata",
+      "symbol": "son hata",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" }
@@ -150,8 +159,8 @@
       "summary": "Token içermeyen güvenli son hata kodunu döndürür."
     },
     {
-      "name": "TopluyoDurum",
-      "symbol": "topluyodurum",
+      "name": "Durum",
+      "symbol": "durum",
       "kind": "fiil",
       "params": [
         { "name": "Oturum", "type": "Tam Sayı" }
@@ -160,36 +169,36 @@
       "summary": "Oturumun geçerli durumunu döndürür (hazir, bagli, yetki_hatasi, guvensiz_adres, iptal, kapali)."
     },
     {
-      "name": "TopluyoMetinAl",
-      "symbol": "topluyometinal",
+      "name": "Metin Al",
+      "symbol": "metin al",
       "kind": "fiil",
       "params": [
         { "name": "Kayıt", "type": "Tam Sayı" },
         { "name": "Anahtar", "type": "Yazı" }
       ],
       "returns": "Yazı",
-      "summary": "Olay, sonuç veya komut sözlüğünden metin alanı okur (yoksa boş metin döndürür)."
+      "summary": "Olay, sonuç veya komut kaydından metin alanı okur (yoksa boş metin döndürür)."
     },
     {
-      "name": "TopluyoSayıAl",
-      "symbol": "topluyosayıal",
+      "name": "Sayı Al",
+      "symbol": "sayı al",
       "kind": "fiil",
       "params": [
         { "name": "Kayıt", "type": "Tam Sayı" },
         { "name": "Anahtar", "type": "Yazı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "Olay, sonuç veya komut sözlüğünden tam sayı alanı okur (yoksa 0 döndürür)."
+      "summary": "Olay, sonuç veya komut kaydından tam sayı alanı okur (yoksa 0 döndürür)."
     },
     {
-      "name": "TopluyoKayıtKapat",
-      "symbol": "topluyokayıtkapat",
+      "name": "Kayıt Kapat",
+      "symbol": "kayıt kapat",
       "kind": "fiil",
       "params": [
         { "name": "Kayıt", "type": "Tam Sayı" }
       ],
       "returns": "-",
-      "summary": "SDK tarafından döndürülen olay, sonuç veya komut sözlüğünü kapatıp belleğini serbest bırakır."
+      "summary": "SDK tarafından döndürülen olay, sonuç veya komut kaydını kapatıp belleğini serbest bırakır."
     }
   ]
 }

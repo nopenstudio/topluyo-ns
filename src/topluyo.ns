@@ -1,14 +1,19 @@
-// Topluyo Bot SDK v0.1.0 (Saf NopenScript, API 1 + API 3.5 os.ag)
+// Topluyo Bot SDK v0.2.0 (Saf NopenScript, API 1 + API 3.5 os.ag)
+// Kullanım: Topluyo'daki Token Adı.  veya  Topluyo'yu Temel Al.
 // Protokol: LIVE_VERIFIED (topluyo/TopluyoBOTJS + topluyo/TopluyoBOT)
 
-fiil oluştur |TopluyoÖzelOturumOluştur|: Yazı Token, Yazı TabanAdres, Yazı WsAdres, Tam Sayı YerelTest {
+fiil oluştur |Token Adı|: {
+    "TOPLUYO_BOT_TOKEN" tut.
+}
+
+fiil oluştur |Özel Oturum Aç|: Yazı Token, Yazı Taban, Yazı Ağ Geçidi, Tam Sayı Yerel {
     Oturum: Koleksiyon'daki Sözlük'teki Oluştur.
     Oturum, "ag", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "iptal", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "gecerli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
-    Oturum, "yerel_test", YerelTest >> Koleksiyon'daki Sözlük'teki KoyTam.
+    Oturum, "yerel_test", Yerel >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "durum", "hazir" >> Koleksiyon'daki Sözlük'teki Koy.
     Oturum, "son_hata", "" >> Koleksiyon'daki Sözlük'teki Koy.
     Oturum, "base_url", "" >> Koleksiyon'daki Sözlük'teki Koy.
@@ -17,8 +22,8 @@ fiil oluştur |TopluyoÖzelOturumOluştur|: Yazı Token, Yazı TabanAdres, Yazı
 
     TemizToken: Token >> Metin'deki Kırp.
     TokenUzunluk: TemizToken >> Metin'deki Uzunluk.
-    TemizRest: TabanAdres >> Metin'deki Kırp.
-    TemizWs: WsAdres >> Metin'deki Kırp.
+    TemizRest: Taban >> Metin'deki Kırp.
+    TemizWs: Ağ Geçidi >> Metin'deki Kırp.
     RestGeçerli: 0.
     WsGeçerli: 0.
     AdreslerTamam: 0.
@@ -40,7 +45,7 @@ fiil oluştur |TopluyoÖzelOturumOluştur|: Yazı Token, Yazı TabanAdres, Yazı
             WsGeçerli: 1.
         }
 
-        YerelTest = 1 ise {
+        Yerel = 1 ise {
             RestLoop1: TemizRest, "http://127.0.0.1:" >> Metin'deki BaşlarMı.
             RestLoop2: TemizRest, "http://127.0.0.1/" >> Metin'deki BaşlarMı.
             RestLoop3: TemizRest, "http://localhost:" >> Metin'deki BaşlarMı.
@@ -98,7 +103,7 @@ fiil oluştur |TopluyoÖzelOturumOluştur|: Yazı Token, Yazı TabanAdres, Yazı
     Oturum tut.
 }
 
-fiil oluştur |TopluyoOturumOluştur|: Yazı Token {
+fiil oluştur |Oturum Aç|: Yazı Token {
     Oturum: Koleksiyon'daki Sözlük'teki Oluştur.
     Oturum, "ag", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "ws", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
@@ -135,7 +140,7 @@ fiil oluştur |TopluyoOturumOluştur|: Yazı Token {
     Oturum tut.
 }
 
-fiil oluştur |TopluyoBağlan|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
+fiil oluştur |Bağlan|: Tam Sayı Oturum, Tam Sayı Süre {
     Sonuç: 0.
     Geçerli: Oturum, "gecerli" >> Koleksiyon'daki Sözlük'teki Al.
     İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
@@ -161,14 +166,14 @@ fiil oluştur |TopluyoBağlan|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
         WsAdres: Oturum, "ws_url" >> Koleksiyon'daki Sözlük'teki Al.
         Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
 
-        WS: Ag, WsAdres, "User-Agent: NopenTopluyoSDK/0.1.0", ZamanAşımıMs >> WebSocket'teki Bağlan.
+        WS: Ag, WsAdres, "User-Agent: NopenTopluyoSDK/0.2.0", Süre >> WebSocket'teki Bağlan.
         Oturum, "ws", WS >> Koleksiyon'daki Sözlük'teki KoyTam.
 
         WS, Token >> WebSocket'teki MetinGönder.
 
-        BekleSonuç: WS, ZamanAşımıMs >> WebSocket'teki Bekle.
+        BekleSonuç: WS, Süre >> WebSocket'teki Bekle.
         BekleSonuç = 1 ise {
-            YanıtHam: WS, ZamanAşımıMs >> WebSocket'teki Al.
+            YanıtHam: WS, Süre >> WebSocket'teki Al.
             Belge: YanıtHam >> JSON'daki Ayrıştır.
             Tür: Belge >> JSON'daki Tür.
 
@@ -216,7 +221,7 @@ fiil oluştur |TopluyoBağlan|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
     Sonuç tut.
 }
 
-fiil oluştur |TopluyoİstekGönder|: Tam Sayı Oturum, Yazı ApiYolu, Yazı VeriJson {
+fiil oluştur |İstek Gönder|: Tam Sayı Oturum, Yazı Yol, Yazı Veri {
     Sonuç: Koleksiyon'daki Sözlük'teki Oluştur.
     Sonuç, "basarili", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Sonuç, "durum_kodu", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
@@ -274,13 +279,13 @@ fiil oluştur |TopluyoİstekGönder|: Tam Sayı Oturum, Yazı ApiYolu, Yazı Ver
         HedefAdres: Taban + "!apis".
         YetkiBaşlığı: "Bearer " + Token.
 
-        ApiJson: ApiYolu >> JSON'daki YazıÜret.
-        GövdeJson: "[{\"api\":" + ApiJson + ",\"data\":" + VeriJson + "}]".
+        ApiJson: Yol >> JSON'daki YazıÜret.
+        GövdeJson: "[{\"api\":" + ApiJson + ",\"data\":" + Veri + "}]".
 
         İstek: Ag, "POST", HedefAdres >> HTTP'deki İstekOluştur.
         İstek, "Content-Type", "application/json" >> HTTP'deki BaşlıkEkle.
         İstek, "Authorization", YetkiBaşlığı >> HTTP'deki BaşlıkEkle.
-        İstek, "User-Agent", "NopenTopluyoSDK/0.1.0" >> HTTP'deki BaşlıkEkle.
+        İstek, "User-Agent", "NopenTopluyoSDK/0.2.0" >> HTTP'deki BaşlıkEkle.
         İstek, GövdeJson >> HTTP'deki GövdeAyarla.
 
         Yanıt: İstek >> HTTP'deki Gönder.
@@ -338,7 +343,7 @@ fiil oluştur |TopluyoİstekGönder|: Tam Sayı Oturum, Yazı ApiYolu, Yazı Ver
     Sonuç tut.
 }
 
-fiil oluştur |TopluyoMesajGönder|: Tam Sayı Oturum, Yazı KanalId, Yazı MesajMetni {
+fiil oluştur |Mesaj Gönder|: Tam Sayı Oturum, Yazı Kanal, Yazı Mesaj {
     Sonuç: Koleksiyon'daki Sözlük'teki Oluştur.
     Sonuç, "basarili", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Sonuç, "durum_kodu", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
@@ -358,7 +363,7 @@ fiil oluştur |TopluyoMesajGönder|: Tam Sayı Oturum, Yazı KanalId, Yazı Mesa
     HedefAdres: "".
     YetkiBaşlığı: "".
     VeriSözlük: 0.
-    VeriJson: "".
+    Veri: "".
     GövdeJson: "".
     İstek: 0.
     Yanıt: 0.
@@ -398,17 +403,17 @@ fiil oluştur |TopluyoMesajGönder|: Tam Sayı Oturum, Yazı KanalId, Yazı Mesa
         YetkiBaşlığı: "Bearer " + Token.
 
         VeriSözlük: Koleksiyon'daki Sözlük'teki Oluştur.
-        VeriSözlük, "channel_id", KanalId >> Koleksiyon'daki Sözlük'teki Koy.
-        VeriSözlük, "text", MesajMetni >> Koleksiyon'daki Sözlük'teki Koy.
-        VeriJson: VeriSözlük >> JSON'daki Üret.
+        VeriSözlük, "channel_id", Kanal >> Koleksiyon'daki Sözlük'teki Koy.
+        VeriSözlük, "text", Mesaj >> Koleksiyon'daki Sözlük'teki Koy.
+        Veri: VeriSözlük >> JSON'daki Üret.
         VeriSözlük >> Koleksiyon'daki Kapat.
 
-        GövdeJson: "[{\"api\":\"/!api/post/add\",\"data\":" + VeriJson + "}]".
+        GövdeJson: "[{\"api\":\"/!api/post/add\",\"data\":" + Veri + "}]".
 
         İstek: Ag, "POST", HedefAdres >> HTTP'deki İstekOluştur.
         İstek, "Content-Type", "application/json" >> HTTP'deki BaşlıkEkle.
         İstek, "Authorization", YetkiBaşlığı >> HTTP'deki BaşlıkEkle.
-        İstek, "User-Agent", "NopenTopluyoSDK/0.1.0" >> HTTP'deki BaşlıkEkle.
+        İstek, "User-Agent", "NopenTopluyoSDK/0.2.0" >> HTTP'deki BaşlıkEkle.
         İstek, GövdeJson >> HTTP'deki GövdeAyarla.
 
         Yanıt: İstek >> HTTP'deki Gönder.
@@ -465,7 +470,7 @@ fiil oluştur |TopluyoMesajGönder|: Tam Sayı Oturum, Yazı KanalId, Yazı Mesa
     Sonuç tut.
 }
 
-fiil oluştur |TopluyoOlayBekle|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
+fiil oluştur |Olay Bekle|: Tam Sayı Oturum, Tam Sayı Süre {
     Durum: 4.
     İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
     Bağlı: Oturum, "bagli" >> Koleksiyon'daki Sözlük'teki Al.
@@ -481,7 +486,7 @@ fiil oluştur |TopluyoOlayBekle|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
     }
 
     Beklenebilir = 1 ise {
-        Durum: WS, ZamanAşımıMs >> WebSocket'teki Bekle.
+        Durum: WS, Süre >> WebSocket'teki Bekle.
         Durum = 4 ise {
             Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
             Oturum, "durum", "kapali" >> Koleksiyon'daki Sözlük'teki Koy.
@@ -491,7 +496,7 @@ fiil oluştur |TopluyoOlayBekle|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
     Durum tut.
 }
 
-fiil oluştur |TopluyoOlayAl|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
+fiil oluştur |Olay Al|: Tam Sayı Oturum, Tam Sayı Süre {
     Olay: Koleksiyon'daki Sözlük'teki Oluştur.
     Olay, "tur", "zaman_asimi" >> Koleksiyon'daki Sözlük'teki Koy.
     Olay, "eylem", "" >> Koleksiyon'daki Sözlük'teki Koy.
@@ -549,7 +554,7 @@ fiil oluştur |TopluyoOlayAl|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
             }
         }
         Beklenebilir = 1 ise {
-            OlayTürü: WS, ZamanAşımıMs >> WebSocket'teki Bekle.
+            OlayTürü: WS, Süre >> WebSocket'teki Bekle.
             OlayTürü = 4 ise {
                 Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
                 Oturum, "durum", "kapali" >> Koleksiyon'daki Sözlük'teki Koy.
@@ -565,7 +570,7 @@ fiil oluştur |TopluyoOlayAl|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
         OlayTürü = 3 ise { MetinOku: 1. }
         MetinOku = 1 ise {
             Token: Oturum, "token" >> Koleksiyon'daki Sözlük'teki Al.
-            HamMesaj: WS, ZamanAşımıMs >> WebSocket'teki Al.
+            HamMesaj: WS, Süre >> WebSocket'teki Al.
 
             TemizHam: HamMesaj.
             TokenUz: Token >> Metin'deki Uzunluk.
@@ -664,7 +669,7 @@ fiil oluştur |TopluyoOlayAl|: Tam Sayı Oturum, Tam Sayı ZamanAşımıMs {
     Olay tut.
 }
 
-fiil oluştur |TopluyoPingGönder|: Tam Sayı Oturum, Yazı Veri {
+fiil oluştur |Ping Gönder|: Tam Sayı Oturum, Yazı Veri {
     Sonuç: 0.
     İptal: Oturum, "iptal" >> Koleksiyon'daki Sözlük'teki Al.
     Bağlı: Oturum, "bagli" >> Koleksiyon'daki Sözlük'teki Al.
@@ -682,7 +687,7 @@ fiil oluştur |TopluyoPingGönder|: Tam Sayı Oturum, Yazı Veri {
     Sonuç tut.
 }
 
-fiil oluştur |TopluyoKomutAyrıştır|: Yazı Mesaj, Yazı ÖnEk {
+fiil oluştur |Komut Ayrıştır|: Yazı Mesaj, Yazı Ön Ek {
     Sonuç: Koleksiyon'daki Sözlük'teki Oluştur.
     Sonuç, "komut_mu", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Sonuç, "komut", "" >> Koleksiyon'daki Sözlük'teki Koy.
@@ -691,7 +696,7 @@ fiil oluştur |TopluyoKomutAyrıştır|: Yazı Mesaj, Yazı ÖnEk {
     Temiz: Mesaj >> Metin'deki Kırp.
     Sonuç, "ham", Temiz >> Koleksiyon'daki Sözlük'teki Koy.
 
-    ÖnEkUz: ÖnEk >> Metin'deki Uzunluk.
+    Ön EkUz: Ön Ek >> Metin'deki Uzunluk.
     BaşlarMı: 0.
     TemizUz: 0.
     KalanUz: 0.
@@ -706,13 +711,13 @@ fiil oluştur |TopluyoKomutAyrıştır|: Yazı Mesaj, Yazı ÖnEk {
     ArgUz: 0.
     KomutKüçük: "".
 
-    ÖnEkUz = 0 değil ise {
-        BaşlarMı: Temiz, ÖnEk >> Metin'deki BaşlarMı.
+    Ön EkUz = 0 değil ise {
+        BaşlarMı: Temiz, Ön Ek >> Metin'deki BaşlarMı.
         BaşlarMı = 1 ise {
             TemizUz: Temiz >> Metin'deki Uzunluk.
-            KalanUz: TemizUz - ÖnEkUz.
+            KalanUz: TemizUz - Ön EkUz.
             KalanUz = 0 değil ise {
-                Gövde: Temiz, ÖnEkUz, KalanUz >> Metin'deki Parçala.
+                Gövde: Temiz, Ön EkUz, KalanUz >> Metin'deki Parçala.
                 Gövde: Gövde >> Metin'deki Kırp.
                 GövdeUz: Gövde >> Metin'deki Uzunluk.
                 GövdeUz = 0 değil ise {
@@ -744,12 +749,12 @@ fiil oluştur |TopluyoKomutAyrıştır|: Yazı Mesaj, Yazı ÖnEk {
     Sonuç tut.
 }
 
-fiil oluştur |TopluyoİptalEt|: Tam Sayı Oturum {
+fiil oluştur |İptal Et|: Tam Sayı Oturum {
     Oturum, "iptal", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "durum", "iptal" >> Koleksiyon'daki Sözlük'teki Koy.
 }
 
-fiil oluştur |TopluyoKapat|: Tam Sayı Oturum {
+fiil oluştur |Kapat|: Tam Sayı Oturum {
     Oturum, "iptal", 1 >> Koleksiyon'daki Sözlük'teki KoyTam.
     Oturum, "bagli", 0 >> Koleksiyon'daki Sözlük'teki KoyTam.
 
@@ -771,17 +776,17 @@ fiil oluştur |TopluyoKapat|: Tam Sayı Oturum {
     Oturum >> Koleksiyon'daki Kapat.
 }
 
-fiil oluştur |TopluyoSonHata|: Tam Sayı Oturum {
+fiil oluştur |Son Hata|: Tam Sayı Oturum {
     Hata: Oturum, "son_hata" >> Koleksiyon'daki Sözlük'teki Al.
     Hata tut.
 }
 
-fiil oluştur |TopluyoDurum|: Tam Sayı Oturum {
-    Durum: Oturum, "durum" >> Koleksiyon'daki Sözlük'teki Al.
-    Durum tut.
+fiil oluştur |Durum|: Tam Sayı Oturum {
+    Sonuç: Oturum, "durum" >> Koleksiyon'daki Sözlük'teki Al.
+    Sonuç tut.
 }
 
-fiil oluştur |TopluyoMetinAl|: Tam Sayı Kayıt, Yazı Anahtar {
+fiil oluştur |Metin Al|: Tam Sayı Kayıt, Yazı Anahtar {
     Değer: "".
     Var: Kayıt, Anahtar >> Koleksiyon'daki Sözlük'teki VarMı.
     Var = 1 ise {
@@ -790,7 +795,7 @@ fiil oluştur |TopluyoMetinAl|: Tam Sayı Kayıt, Yazı Anahtar {
     Değer tut.
 }
 
-fiil oluştur |TopluyoSayıAl|: Tam Sayı Kayıt, Yazı Anahtar {
+fiil oluştur |Sayı Al|: Tam Sayı Kayıt, Yazı Anahtar {
     Değer: 0.
     Var: Kayıt, Anahtar >> Koleksiyon'daki Sözlük'teki VarMı.
     Var = 1 ise {
@@ -799,6 +804,6 @@ fiil oluştur |TopluyoSayıAl|: Tam Sayı Kayıt, Yazı Anahtar {
     Değer tut.
 }
 
-fiil oluştur |TopluyoKayıtKapat|: Tam Sayı Kayıt {
+fiil oluştur |Kayıt Kapat|: Tam Sayı Kayıt {
     Kayıt >> Koleksiyon'daki Kapat.
 }
