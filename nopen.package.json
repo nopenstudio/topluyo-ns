@@ -1,7 +1,7 @@
 {
   "id": "topluyo-bot",
   "name": "Topluyo Bot SDK",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "minOsApi": "3.5",
   "policies": [
     "os:ag"
@@ -17,15 +17,66 @@
     "os.koleksiyon",
     "os.metin"
   ],
-  "summary": "Saf NopenScript Topluyo Bot SDK — kısa, boşluklu `Topluyo'daki ...` ve `Topluyo'yu Temel Al.` uyumlu REST/WebSocket SDK (HTTPS/WSS, 429 Retry-After, token gizliliği).",
+  "summary": "Saf NopenScript Topluyo Bot SDK v0.3.0 — sayısal channel_id uyumlu, 10 satırlık ergonomi (Başlat, Komut Bekle, Yanıtla, Durdur, Aktif Mi) ve eksiksiz boşluklu Türkçe yüzey.",
   "exports": [
+    {
+      "name": "Başlat",
+      "symbol": "başlat",
+      "kind": "fiil",
+      "params": [
+        { "name": "Token", "type": "Yazı" }
+      ],
+      "returns": "Tam Sayı",
+      "summary": "Varsayılan Topluyo uç noktalarına bağlanıp yüksek seviyeli bot oturumu başlatır."
+    },
+    {
+      "name": "Komut Bekle",
+      "symbol": "komut bekle",
+      "kind": "fiil",
+      "params": [
+        { "name": "Bot", "type": "Tam Sayı" }
+      ],
+      "returns": "Tam Sayı",
+      "summary": "Zaman aşımı sayacını, periyodik Ping canlılık sinyalini, mesaj filtrelemeyi, komut ayrıştırmayı ve önceki kaydın kapatılmasını otomatik yönetip sonraki komutu döndürür."
+    },
+    {
+      "name": "Yanıtla",
+      "symbol": "yanıtla",
+      "kind": "fiil",
+      "params": [
+        { "name": "Bot", "type": "Tam Sayı" },
+        { "name": "Mesaj", "type": "Yazı" }
+      ],
+      "returns": "Tam Sayı",
+      "summary": "Son gelen mesajın kanalına doğrudan tırnaksız sayısal channel_id ile yanıt gönderir."
+    },
+    {
+      "name": "Durdur",
+      "symbol": "durdur",
+      "kind": "fiil",
+      "params": [
+        { "name": "Bot", "type": "Tam Sayı" }
+      ],
+      "returns": "-",
+      "summary": "Bot bağlantısını Close 1000 ile kapatır, geçici kayıtları ve token'ı temizler."
+    },
+    {
+      "name": "Aktif Mi",
+      "symbol": "aktif mi",
+      "kind": "fiil",
+      "params": [
+        { "name": "Bot", "type": "Tam Sayı" }
+      ],
+      "returns": "Tam Sayı",
+      "summary": "Bot oturumu bağlı ve aktifse 1, değilse 0 döndürür."
+    },
     {
       "name": "Token Adı",
       "symbol": "token adı",
       "kind": "fiil",
       "params": [],
       "returns": "Yazı",
-      "summary": "Topluyo bot token anahtar adını döndürür (\"TOPLUYO_BOT_TOKEN\")."
+      "summary": "Topluyo bot token ortam değişkeni adını döndürür."
     },
     {
       "name": "Oturum Aç",
@@ -35,7 +86,7 @@
         { "name": "Token", "type": "Yazı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "Varsayılan güvenli Topluyo uç noktalarıyla (https://topluyo.com/ ve wss://topluyo.com/!bot) bot oturumu açar."
+      "summary": "Varsayılan güvenli Topluyo uç noktalarıyla (https://topluyo.com/ ve wss://topluyo.com/!bot) alt düzey bot oturumu açar."
     },
     {
       "name": "Özel Oturum Aç",
@@ -59,7 +110,7 @@
         { "name": "Süre", "type": "Tam Sayı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "WebSocket ağ geçidine bağlanır, token doğrulamasını yapar ve CONNECTED/AUTH_PROBLEM el sıkışmasını tamamlar."
+      "summary": "WebSocket ağ geçidine bağlanır, token doğrulamasını yapar ve el sıkışmayı tamamlar."
     },
     {
       "name": "İstek Gönder",
@@ -83,7 +134,7 @@
         { "name": "Mesaj", "type": "Yazı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "/!api/post/add üzerinden belirtilen kanala metin mesajı gönderir; 429 Retry-After destekli sonuç kaydı döndürür."
+      "summary": "/!api/post/add üzerinden belirtilen kanala sayısal channel_id ile metin mesajı gönderir."
     },
     {
       "name": "Olay Bekle",
@@ -94,7 +145,7 @@
         { "name": "Süre", "type": "Tam Sayı" }
       ],
       "returns": "Tam Sayı",
-      "summary": "cancel_flag ve iptal bayrağı uyumlu WebSocket olay beklemesi yapar (0=zaman_asimi, 1=metin, 2=bayt, 3=pong, 4=kapali)."
+      "summary": "WebSocket olay beklemesi yapar (0=zaman aşımı, 1=metin, 2=bayt, 3=pong, 4=kapalı)."
     },
     {
       "name": "Olay Al",
@@ -147,7 +198,7 @@
         { "name": "Oturum", "type": "Tam Sayı" }
       ],
       "returns": "-",
-      "summary": "WebSocket bağlantısını Close 1000 ile kapatır, ağ oturumunu serbest bırakır ve token'ı oturum kaydından siler."
+      "summary": "WebSocket bağlantısını Close 1000 ile kapatır, ağ oturumunu serbest bırakır ve oturum kaydını siler."
     },
     {
       "name": "Son Hata",
@@ -167,7 +218,7 @@
         { "name": "Oturum", "type": "Tam Sayı" }
       ],
       "returns": "Yazı",
-      "summary": "Oturumun geçerli durumunu döndürür (hazir, bagli, yetki_hatasi, guvensiz_adres, iptal, kapali)."
+      "summary": "Oturumun geçerli durumunu döndürür (hazır, bağlı, yetki hatası, güvensiz adres, iptal, kapalı)."
     },
     {
       "name": "Metin Al",

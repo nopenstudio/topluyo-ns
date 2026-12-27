@@ -34,18 +34,18 @@ RUNTIME_ASAN = NOPENOS_BUILD / "asan/nopenruntime"
 SDK_NATIVE_VERBS = [
     "Ağ.Aç", "Ağ.Kapat",
     "Bayt.Kapat",
-    "HTTP.İstekOluştur", "HTTP.BaşlıkEkle", "HTTP.GövdeAyarla", "HTTP.Gönder",
-    "HTTP.DurumKodu", "HTTP.BaşlıkAl", "HTTP.Başlıklar", "HTTP.Gövde", "HTTP.Kapat",
-    "WebSocket.Bağlan", "WebSocket.MetinGönder", "WebSocket.PingGönder",
-    "WebSocket.Bekle", "WebSocket.Al", "WebSocket.BaytAl", "WebSocket.Kapat",
-    "JSON.Ayrıştır", "JSON.Üret", "JSON.ListeÜret", "JSON.YazıÜret", "JSON.Değer", "JSON.Alan",
+    "HTTP.İstek Oluştur", "HTTP.Başlık Ekle", "HTTP.Gövde Ayarla", "HTTP.Gönder",
+    "HTTP.Durum Kodu", "HTTP.Başlık Al", "HTTP.Başlıklar", "HTTP.Gövde", "HTTP.Kapat",
+    "WebSocket.Bağlan", "WebSocket.Metin Gönder", "WebSocket.Ping Gönder",
+    "WebSocket.Bekle", "WebSocket.Al", "WebSocket.Bayt Al", "WebSocket.Kapat",
+    "JSON.Ayrıştır", "JSON.Üret", "JSON.Liste Üret", "JSON.Yazı Üret", "JSON.Değer", "JSON.Alan",
     "JSON.Anahtarlar", "JSON.Tür", "JSON.Kapat",
-    "Koleksiyon.Sözlük.Oluştur", "Koleksiyon.Sözlük.Koy", "Koleksiyon.Sözlük.KoyTam",
-    "Koleksiyon.Sözlük.Al", "Koleksiyon.Sözlük.VarMı", "Koleksiyon.Sözlük.Sil",
+    "Koleksiyon.Sözlük.Oluştur", "Koleksiyon.Sözlük.Koy", "Koleksiyon.Sözlük.Koy Tam",
+    "Koleksiyon.Sözlük.Al", "Koleksiyon.Sözlük.Var Mı", "Koleksiyon.Sözlük.Sil",
     "Koleksiyon.Kapat",
     "Metin.Uzunluk", "Metin.Parçala", "Metin.Böl", "Metin.Birleştir", "Metin.Kırp",
-    "Metin.Değiştir", "Metin.İçerir", "Metin.BaşlarMı", "Metin.BiterMi", "Metin.KüçükHarf",
-    "Metin.SayıyaÇevir", "Metin.YazıyaÇevir", "Metin.OndalığıYazıyaÇevir",
+    "Metin.Değiştir", "Metin.İçerir", "Metin.Başlar Mı", "Metin.Biter Mi", "Metin.Küçük Harf",
+    "Metin.Sayıya Çevir", "Metin.Yazıya Çevir", "Metin.Ondalığı Yazıya Çevir",
 ]
 
 
@@ -211,9 +211,25 @@ class MockTopluyoServer:
             rest += chunk
         auth = headers.get("authorization", "")
         assert auth == f"Bearer {SECRET_TOKEN}", f"Unexpected Authorization header: {auth!r}"
-        body = json.loads(rest[:cl].decode("utf-8"))
+        raw_json = rest[:cl].decode("utf-8")
+        body = json.loads(raw_json)
         self.rest_requests.append(body)
         self.events.append("rest_apis")
+
+        # Real Topluyo Route_Post_Add -> Int(param, "channel_id") rejects string channel_id with permission denied!
+        for item in body:
+            if item.get("api") == "/!api/post/add":
+                ch = item.get("data", {}).get("channel_id")
+                if not isinstance(ch, int) or isinstance(ch, bool) or f'"channel_id":{ch}' not in raw_json:
+                    err_body = json.dumps({"data": {"0": {"error": "permission denied"}}}).encode("utf-8")
+                    resp = (
+                        "HTTP/1.1 403 Forbidden\r\n"
+                        "Content-Type: application/json\r\n"
+                        f"Content-Length: {len(err_body)}\r\n\r\n"
+                    ).encode("utf-8") + err_body
+                    conn.sendall(resp)
+                    self.rest_done.set()
+                    return
 
         if self.mode == "rate_limit":
             # Deliberately include the token in the error body to verify SDK redaction.
@@ -295,7 +311,7 @@ class MockTopluyoServer:
             # 3. Send real-world mixed-type post/add with int channel_id, string user_id & group_id, null post_id,
             #    and raw unescaped newline/tab inside the JSON message string (matching live Topluyo server quirks).
             raw_mixed = (
-                '{"action":"post/add","channel_id":42158,"user_id":"9001",'
+                '{"action":"post/add","channel_id":64631,"user_id":"9001",'
                 '"group_id":"77","post_id":null,"message":"!durum ekstra\n\tsatir2"}'
             )
             ws_send(conn, 0x1, raw_mixed.encode("utf-8"))
@@ -314,11 +330,17 @@ class MockTopluyoServer:
             ws_send(conn, 0x8, pl[:2])
             return
 
-        # Normal or rate_limit mode for yanki-bot.ns:
+        # Normal or rate_limit mode for yanki-bot.ns (send non-command message first so Komut Bekle filters it!):
+        ws_send(conn, 0x1, json.dumps({
+            "action": "post/add",
+            "message": "selam normal sohbet",
+            "channel_id": 64631,
+            "user_id": 1001,
+        }).encode("utf-8"))
         ws_send(conn, 0x1, json.dumps({
             "action": "post/add",
             "message": "!durum",
-            "channel_id": "kanal-42",
+            "channel_id": 64631,
             "user_id": 1001,
         }).encode("utf-8"))
         self.events.append("ws_durum_sent")
@@ -329,7 +351,7 @@ class MockTopluyoServer:
         ws_send(conn, 0x1, json.dumps({
             "action": "post/add",
             "message": "!kapat",
-            "channel_id": "kanal-42",
+            "channel_id": 64631,
             "user_id": 1001,
         }).encode("utf-8"))
         self.events.append("ws_kapat_sent")
@@ -434,12 +456,28 @@ def main():
             "--reference", str(nbl_path),
             *native_compile_args(
                 aliases,
-                ["Sistem.ArgümanSayısı", "Sistem.Argüman"],
+                ["Sistem.Argüman Sayısı", "Sistem.Argüman"],
                 extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin"),
             ),
             *lib_imports,
         ])
         print(f"PASS examples/yanki-bot.ns -> yanki-bot.app ({yanki_app.stat().st_size} bytes)")
+
+        # 3b. Compile 10-line examples/hizli-bot.ns -> hizli-bot.app
+        hizli_app = work / "hizli-bot.app"
+        run_cmd([
+            DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "examples/hizli-bot.ns"),
+            "-o", str(hizli_app),
+            "--module", "hizlibot",
+            "--reference", str(nbl_path),
+            *native_compile_args(
+                aliases,
+                [],
+                extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin"),
+            ),
+            *lib_imports,
+        ])
+        print(f"PASS examples/hizli-bot.ns -> hizli-bot.app ({hizli_app.stat().st_size} bytes)")
 
         # 4. Compile auxiliary SDK surface test (Topluyo'daki Token Adı, Topluyo'yu Temel Al, ping/pong, mixed JSON, bumote, cancel)
         features_ns = work / "sdk_features.ns"
@@ -448,7 +486,7 @@ Topluyo'yu Temel Al.
 
 Token: 0 >> Sistem'deki Argüman.
 Taban: 1 >> Sistem'deki Argüman.
-WsAdres: 2 >> Sistem'deki Argüman.
+Ws Adres: 2 >> Sistem'deki Argüman.
 
 // Doğrudan nitelikli kullanım + Temel Al ile kısa kullanım
 Anahtar1: Topluyo'daki Token Adı.
@@ -458,14 +496,14 @@ Anahtar2 tut.
 
 // Komut ayrıştırma (çok kelimeli argüman + büyük/küçük harf)
 Kom: "  !YANKI merhaba dünya  ", "!" >> Komut Ayrıştır.
-Kom Ad: Kom, "komut" >> Metin Al.
-Kom Arg: Kom, "arguman" >> Metin Al.
+Kom Ad: Kom, "ad" >> Metin Al.
+Kom Arg: Kom, "argüman" >> Metin Al.
 Kom Ad tut.
 Kom Arg tut.
 Kom >> Kayıt Kapat.
 
 // Düz metin olmayan HTTPS/WSS oturumu
-Oturum: Token, Taban, WsAdres, 0 >> Özel Oturum Aç.
+Oturum: Token, Taban, Ws Adres, 0 >> Özel Oturum Aç.
 Bağ: Oturum, 5000 >> Bağlan.
 Bağ tut.
 
@@ -473,7 +511,7 @@ Bağ tut.
 Ping Sonuç: Oturum, "kalp" >> Ping Gönder.
 Ping Sonuç tut.
 Olay0: Oturum, 5000 >> Olay Al.
-Tür0: Olay0, "tur" >> Metin Al.
+Tür0: Olay0, "tür" >> Metin Al.
 Tür0 tut.
 Olay0 >> Kayıt Kapat.
 
@@ -484,27 +522,29 @@ Olay0b >> Kayıt Kapat.
 
 // 2. post/bumote nesne ayrıştırma
 Olay1: Oturum, 5000 >> Olay Al.
-Tür1: Olay1, "tur" >> Metin Al.
+Tür1: Olay1, "tür" >> Metin Al.
 Eylem1: Olay1, "eylem" >> Metin Al.
-Post Id: Olay1, "gonderi_id" >> Sayı Al.
+Gönderi Kimlik: Olay1, "gönderi" >> Sayı Al.
 Tür1 tut.
 Eylem1 tut.
-Post Id tut.
+Gönderi Kimlik tut.
 Olay1 >> Kayıt Kapat.
 
 // 3. Canlı karma tipli post/add (sayı channel_id, metin user_id/group_id, null post_id, kaçışsız newline/tab)
 OlayM: Oturum, 5000 >> Olay Al.
-KanalM: OlayM, "kanal_id" >> Metin Al.
-KulM: OlayM, "kullanici_id" >> Sayı Al.
-GrupM: OlayM, "grup_id" >> Sayı Al.
-PostM: OlayM, "gonderi_id" >> Sayı Al.
+KanalM: OlayM, "kanal" >> Metin Al.
+KanalNum: OlayM, "kanal numarası" >> Sayı Al.
+KulM: OlayM, "kullanıcı" >> Sayı Al.
+GrupM: OlayM, "grup" >> Sayı Al.
+PostM: OlayM, "gönderi" >> Sayı Al.
 MesajM: OlayM, "mesaj" >> Metin Al.
 KanalM tut.
+KanalNum tut.
 KulM tut.
 GrupM tut.
 PostM tut.
 KomM: MesajM, "!" >> Komut Ayrıştır.
-KomMAd: KomM, "komut" >> Metin Al.
+KomMAd: KomM, "ad" >> Metin Al.
 KomMAd tut.
 KomM >> Kayıt Kapat.
 OlayM >> Kayıt Kapat.
@@ -518,7 +558,7 @@ OlayL >> Kayıt Kapat.
 // cancel_flag / SDK iptal bayrağı ile temiz kapanış
 Oturum >> İptal Et.
 Olay2: Oturum, 5000 >> Olay Al.
-Tür2: Olay2, "tur" >> Metin Al.
+Tür2: Olay2, "tür" >> Metin Al.
 Tür2 tut.
 Olay2 >> Kayıt Kapat.
 Oturum >> Kapat.
@@ -564,8 +604,8 @@ Oturum >> Kapat.
                 str(yanki_app),
                 SECRET_TOKEN, "http://127.0.0.1:9/", "ws://127.0.0.1:9/!bot",
             ], expected=0, env=env)
-            assert "= GUVENSIZ_ADRES\n" in stdout, stdout
-            print(f"PASS [{label}] plaintext http/ws rejected by default (GUVENSIZ_ADRES)")
+            assert "= GÜVENSİZ ADRES\n" in stdout, stdout
+            print(f"PASS [{label}] plaintext http/ws rejected by default (GÜVENSİZ ADRES)")
 
             # Gate 3: AUTH_PROBLEM -> clean error, zero token leakage
             srv_auth = MockTopluyoServer(mode="auth_problem", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
@@ -581,7 +621,7 @@ Oturum >> Kapat.
                     f"https://127.0.0.1:{srv_auth.port}/",
                     f"wss://127.0.0.1:{srv_auth.port}/!bot",
                 ], expected=0, env=env)
-                assert "= YETKI_HATASI\n" in stdout, stdout
+                assert "= YETKİ HATASI\n" in stdout, stdout
                 assert srv_auth.events == ["ws_open", "ws_auth_recv", "ws_auth_problem", "ws_close_1000"], srv_auth.events
                 print(f"PASS [{label}] AUTH_PROBLEM handled cleanly + zero token leakage")
             finally:
@@ -601,7 +641,7 @@ Oturum >> Kapat.
                     f"https://127.0.0.1:{srv_429.port}/",
                     f"wss://127.0.0.1:{srv_429.port}/!bot",
                 ], expected=0, env=env)
-                for expected in ("= BAGLANDI\n", "= 429\n", "= 429:7\n", "= KAPANDI\n"):
+                for expected in ("= BAĞLANDI\n", "= 429\n", "= 429:7\n", "= KAPANDI\n"):
                     assert expected in stdout, (expected, stdout)
                 assert srv_429.events == [
                     "ws_open", "ws_auth_recv", "ws_connected", "ws_durum_sent",
@@ -611,7 +651,7 @@ Oturum >> Kapat.
             finally:
                 srv_429.stop()
 
-            # Gate 5: Full TLS HTTPS + WSS E2E (WS event -> !durum -> REST /!apis -> Close 1000)
+            # Gate 5: Full TLS HTTPS + WSS E2E (Komut Bekle -> !durum -> Yanıtla with numeric channel_id 64631 -> Durdur -> Close 1000)
             srv_tls = MockTopluyoServer(mode="normal", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
             srv_tls.start()
             try:
@@ -625,21 +665,22 @@ Oturum >> Kapat.
                     f"https://127.0.0.1:{srv_tls.port}/",
                     f"wss://127.0.0.1:{srv_tls.port}/!bot",
                 ], expected=0, env=env)
-                for expected in ("= BAGLANDI\n", "= 200\n", "= KAPANDI\n"):
+                for expected in ("= BAĞLANDI\n", "= 200\n", "= KAPANDI\n"):
                     assert expected in stdout, (expected, stdout)
                 assert len(srv_tls.rest_requests) == 1
                 assert srv_tls.rest_requests[0] == [{
                     "api": "/!api/post/add",
                     "data": {
-                        "channel_id": "kanal-42",
-                        "text": "Aktifim - NopenScript Topluyo Bot v0.2.0",
+                        "channel_id": 64631,
+                        "text": "Aktifim - NopenScript Topluyo Bot v0.3.0",
                     },
                 }], srv_tls.rest_requests
+                assert isinstance(srv_tls.rest_requests[0][0]["data"]["channel_id"], int)
                 assert srv_tls.events == [
                     "ws_open", "ws_auth_recv", "ws_connected", "ws_durum_sent",
                     "rest_apis", "ws_kapat_sent", "ws_close_1000",
                 ], srv_tls.events
-                print(f"PASS [{label}] TLS E2E (WSS -> !durum -> HTTPS /!apis -> Close 1000)")
+                print(f"PASS [{label}] TLS E2E (Komut Bekle -> !durum -> Yanıtla numeric channel_id=64631 -> Durdur -> Close 1000)")
             finally:
                 srv_tls.stop()
 
@@ -657,7 +698,7 @@ Oturum >> Kapat.
                     f"ws://127.0.0.1:{srv_loc.port}/!bot",
                     "yerel",
                 ], expected=0, env=env)
-                for expected in ("= BAGLANDI\n", "= 200\n", "= KAPANDI\n"):
+                for expected in ("= BAĞLANDI\n", "= 200\n", "= KAPANDI\n"):
                     assert expected in stdout, (expected, stdout)
                 assert srv_loc.events == [
                     "ws_open", "ws_auth_recv", "ws_connected", "ws_durum_sent",
@@ -690,7 +731,7 @@ Oturum >> Kapat.
                     "= olay\n",
                     "= post/bumote\n",
                     "= 61406\n",
-                    "= 42158\n",
+                    "= 64631\n",
                     "= 9001\n",
                     "= 77\n",
                     "= 0\n",
