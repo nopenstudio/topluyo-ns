@@ -1,99 +1,64 @@
-// Topluyo Yankı / Durum Botu Örneği (examples/yanki-bot.ns)
-// Kullanım:
-//   nopenruntime run --net-allow topluyo.com:443 --lib build/topluyo-bot.nbl yanki-bot.app <BOT_TOKEN>
-// Özel / yerel test kullanımı:
-//   nopenruntime run --net-allow 127.0.0.1:<PORT> [--net-ca ca.crt] --lib build/topluyo-bot.nbl yanki-bot.app <BOT_TOKEN> <TABAN_URL> <WS_URL> [yerel]
-
+// Topluyo Yankı / Durum Botu Örneği (v0.3.0 — Yüksek Seviyeli Yüzey)
 Topluyo'yu Temel Al.
 
-Token Anahtarı: Topluyo'daki Token Adı.
-Arg Sayısı: Sistem'deki ArgümanSayısı.
+Arg Sayısı: Sistem'deki Argüman Sayısı.
 Token: 0 >> Sistem'deki Argüman.
-Oturum: 0.
+Bot: 0.
 Taban Adres: "".
 Ws Adres: "".
 Mod: "".
 Yerel Mod: 0.
 
 Arg Sayısı = 1 ise {
-    Oturum: Token >> Oturum Aç.
+    Bot: Token >> Başlat.
 }
 
 Arg Sayısı = 3 ise {
     Taban Adres: 1 >> Sistem'deki Argüman.
     Ws Adres: 2 >> Sistem'deki Argüman.
-    Oturum: Token, Taban Adres, Ws Adres, 0 >> Özel Oturum Aç.
+    Bot: Token, Taban Adres, Ws Adres, 0 >> Özel Oturum Aç.
+    Bot, 5000 >> Bağlan.
 }
 
 Arg Sayısı = 4 ise {
     Taban Adres: 1 >> Sistem'deki Argüman.
     Ws Adres: 2 >> Sistem'deki Argüman.
     Mod: 3 >> Sistem'deki Argüman.
-    Mod = "yerel" ise {
-        Yerel Mod: 1.
-    }
-    Oturum: Token, Taban Adres, Ws Adres, Yerel Mod >> Özel Oturum Aç.
+    Mod = "yerel" ise { Yerel Mod: 1. }
+    Bot: Token, Taban Adres, Ws Adres, Yerel Mod >> Özel Oturum Aç.
+    Bot, 5000 >> Bağlan.
 }
 
-Bağlandı: Oturum, 5000 >> Bağlan.
+Başladı Mı: Bot >> Aktif Mi.
 
-Bağlandı = 0 ise {
-    Hata: Oturum >> Son Hata.
-    Hata tut.
-    Oturum >> Kapat.
+Başladı Mı = 0 ise {
+    (Bot >> Son Hata) tut.
+    Bot >> Kapat.
 }
 
-Bağlandı = 1 ise {
-    "BAGLANDI" tut.
-    Devam: 1.
+Başladı Mı = 1 ise {
+    "BAĞLANDI" tut.
     Son Kod: 0.
     Son Hız Sınırı: 0.
     Son Tekrar Dene: "".
 
     {
-        Olay: Oturum, 5000 >> Olay Al.
-        Tür: Olay, "tur" >> Metin Al.
+        Komut: Bot >> Komut Bekle.
+        Ad: Komut, "ad" >> Metin Al.
 
-        Tür = "kapali" ise { Devam: 0. }
-        Tür = "iptal" ise { Devam: 0. }
-        Tür = "zaman_asimi" ise { Devam: 0. }
-        Tür = "yetki_hatasi" ise { Devam: 0. }
-
-        Tür = "olay" ise {
-            Eylem: Olay, "eylem" >> Metin Al.
-            Mesaj Olayı Mı: 0.
-            Eylem = "post/add" ise { Mesaj Olayı Mı: 1. }
-            Eylem = "post/mention" ise { Mesaj Olayı Mı: 1. }
-
-            Mesaj Olayı Mı = 1 ise {
-                Mesaj: Olay, "mesaj" >> Metin Al.
-                Kanal: Olay, "kanal_id" >> Metin Al.
-                Komut Bilgi: Mesaj, "!" >> Komut Ayrıştır.
-                Komut Mu: Komut Bilgi, "komut_mu" >> Sayı Al.
-                Komut Adı: Komut Bilgi, "komut" >> Metin Al.
-
-                Komut Mu = 1 ise {
-                    Komut Adı = "durum" ise {
-                        Yanıt: Oturum, Kanal, "Aktifim - NopenScript Topluyo Bot v0.2.0" >> Mesaj Gönder.
-                        Son Kod: Yanıt, "durum_kodu" >> Sayı Al.
-                        Son Hız Sınırı: Yanıt, "hiz_siniri" >> Sayı Al.
-                        Son Hız Sınırı = 1 ise {
-                            Son Tekrar Dene: Yanıt, "tekrar_dene_saniye" >> Metin Al.
-                        }
-                        Yanıt >> Kayıt Kapat.
-                    }
-                    Komut Adı = "kapat" ise {
-                        Oturum >> İptal Et.
-                        Devam: 0.
-                    }
-                }
-
-                Komut Bilgi >> Kayıt Kapat.
+        Ad = "durum" ise {
+            Yanıt: Bot, "Aktifim - NopenScript Topluyo Bot v0.3.0" >> Yanıtla.
+            Son Kod: Yanıt, "durum kodu" >> Sayı Al.
+            Son Hız Sınırı: Yanıt, "hız sınırı" >> Sayı Al.
+            Son Hız Sınırı = 1 ise {
+                Son Tekrar Dene: Yanıt, "tekrar dene saniye" >> Metin Al.
             }
         }
+        Ad = "kapat" ise {
+            Bot >> Durdur.
+        }
 
-        Olay >> Kayıt Kapat.
-        Devam = 1 ise tekrarla.
+        (Bot >> Aktif Mi) = 1 ise tekrarla.
     }
 
     Son Kod = 0 değil ise {
@@ -103,6 +68,6 @@ Bağlandı = 1 ise {
         ("429:" + Son Tekrar Dene) tut.
     }
 
-    Oturum >> Kapat.
+    Bot >> Kapat.
     "KAPANDI" tut.
 }

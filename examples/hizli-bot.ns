@@ -1,0 +1,11 @@
+// Topluyo Bot SDK v0.3.0 — 10 Satırlık Hızlı Bot Örneği
+Topluyo'yu Temel Al.
+
+Bot: "BOT TOKEN" >> Başlat.
+{
+    Komut: Bot >> Komut Bekle.
+    Ad: Komut, "ad" >> Metin Al.
+    Ad = "durum" ise { Bot, "Aktifim! NopenScript ile çalışıyorum." >> Yanıtla. }
+    Ad = "kapat" ise { Bot >> Durdur. }
+    (Bot >> Aktif Mi) = 1 ise tekrarla.
+}

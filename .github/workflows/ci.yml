@@ -1,0 +1,26 @@
+name: Style & Package CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  style-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Nopen language style gate (ns-style-check)
+        run: |
+          python3 scripts/ns-style-check.py --self-test
+          python3 scripts/ns-style-check.py
+      - name: Verify package metadata and artifact presence
+        run: |
+          test -s build/topluyo-bot.nbl
+          python3 -c 'import json; d=json.load(open("nopen.package.json")); assert d["version"]=="0.3.0" and len(d["exports"])==22; print("PACKAGE_META_OK", d["version"], len(d["exports"]))'
