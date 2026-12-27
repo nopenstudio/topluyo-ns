@@ -94,7 +94,12 @@ ASCII_TURKISH_CORRUPTIONS = {
     "ıstek", "ıptal",
 }
 
-# Kural C: snake_case belirteçleri (NopenScript _1_ alt indis sözdizimi hariç).
+# Kural D: Tüm gömülü operatörler küçük harfle başlar (Bas, Yazdır, İse, Tekrarla, Tut vb. yasak).
+BUILTIN_LOWERCASE_OPS = {
+    "bas", "yazdır", "sayıyazdır", "satıroku", "yazıyaçevir",
+    "ise", "değil", "tekrarla", "tut", "ile",
+}
+RE_AFTER_LOCATIVE = re.compile(rf"['’](?:ndaki|ndeki|daki|deki|taki|teki)(?:\s+[{TR_LETTER}]+)*\s*$")
 RE_SNAKE = re.compile(rf"(?<![{TR_LETTER}0-9_])([{TR_LETTER}][{TR_LETTER}0-9]*_[{TR_LETTER}0-9_]+)(?![{TR_LETTER}0-9_])")
 RE_NOPEN_SUBSCRIPT = re.compile(rf"^[{TR_LETTER}][{TR_LETTER}0-9]*_(?:[0-9]+|[{TR_LETTER}][{TR_LETTER}0-9]*)_$")
 RE_WORD = re.compile(rf"[{TR_LETTER}0-9]+")
@@ -180,7 +185,7 @@ def check_ns_content(label: str, text: str) -> list[str]:
             for bad_word in check_text_rule_b(lit):
                 errors.append(f"{label}:{lineno}: [Kural B] Metin içinde ASCII bozması Türkçe yasak: {bad_word!r}")
 
-        # 2. Kod yüzeyi (string literalleri temizlenmiş) üzerinde Kural A, B, C
+        # 2. Kod yüzeyi (string literalleri temizlenmiş) üzerinde Kural A, B, C, D
         code_no_str = RE_STRING_LIT.sub(" ", code)
         for m_snake in RE_SNAKE.finditer(code_no_str):
             tok = m_snake.group(1)
@@ -194,6 +199,11 @@ def check_ns_content(label: str, text: str) -> list[str]:
                 errors.append(f"{label}:{lineno}: [Kural A] Bitişik PascalCase/camelCase yasak (boşluklu Türkçe kullanın): {base!r}")
             if is_ascii_corrupted(base):
                 errors.append(f"{label}:{lineno}: [Kural B] ASCII bozması Türkçe tanımlayıcı yasak: {base!r}")
+            low = tr_lower(base)
+            if low in BUILTIN_LOWERCASE_OPS and base != low:
+                before = code_no_str[:wm.start()]
+                if not RE_AFTER_LOCATIVE.search(before) and not before.rstrip().endswith("|"):
+                    errors.append(f"{label}:{lineno}: [Kural D] Gömülü operatör küçük harfle başlamalı: {base!r} -> {low!r}")
 
     return errors
 
@@ -271,18 +281,20 @@ def run_self_test() -> int:
         ("Kural B (BAGLANDI)", '"BAGLANDI" tut.\n'),
         ("Kural B (Komut Adi)", 'Komut Adi: "durum".\n'),
         ("Kural C (zaman_asimi)", 'Tür = "zaman_asimi" ise { 1 tut. }\n'),
+        ("Kural D (Bas)", '"Merhaba Dünya" >> Bas.\n'),
+        ("Kural D (Tekrarla)", 'Devam = 1 ise Tekrarla.\n'),
     ]
     for title, src in samples:
         errs = check_ns_content("selftest.ns", src)
         if not errs:
             print(f"SELF-TEST FAIL: {title} yakalanamadı!", file=sys.stderr)
             return 1
-    clean = 'Topluyo\'yu Temel Al.\nBot: "TOKEN" >> Başlat.\nKomut: Bot >> Komut Bekle.\nBot, "Aktifim!" >> Yanıtla.\n'
+    clean = '"Merhaba Dünya" >> bas.\nTopluyo\'yu temel al.\nBot: "TOKEN" >> Başlat.\nKomut: Bot >> Komut Bekle.\nBot, "Aktifim!" >> Yanıtla.\n'
     errs = check_ns_content("clean.ns", clean)
     if errs:
         print(f"SELF-TEST FAIL: Temiz kod reddedildi: {errs}", file=sys.stderr)
         return 1
-    print("SELF_TEST PASS (5 negative violations caught, clean NopenScript accepted)")
+    print("SELF_TEST PASS (7 negative violations caught, clean NopenScript accepted)")
     return 0
 
 
