@@ -2,6 +2,7 @@
   "id": "topluyo-bot",
   "name": "Topluyo Bot SDK",
   "version": "0.3.0",
+  "license": "MIT",
   "minOsApi": "3.5",
   "policies": [
     "os:ag"
