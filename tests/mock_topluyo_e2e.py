@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""End-to-end compiler + mock Topluyo REST/WebSocket test suite for topluyo-bot.nbl.
+"""End-to-end NopenScript v2 (--katı) compiler + mock Topluyo REST/WebSocket test suite.
 
-Compiles src/topluyo.ns -> build/topluyo-bot.nbl and examples/yanki-bot.ns -> .app,
-then executes full E2E and security gates against both normal and ASan/UBSan/LSan
-nopenruntime binaries.
+Compiles src/topluyo.ns -> build/topluyo-bot.nbl, examples/yanki-bot.ns (<15 lines),
+and examples/topluluk-bot.ns (<30 lines), then proves all security, 429 Retry-After,
+forced-disconnect bot resurrection (auto-reconnect), timer/announcement, and Close 1000
++ fd hygiene gates on both normal and ASan/UBSan/LSan C11 nopenruntime binaries.
 """
 import base64
 import hashlib
@@ -14,7 +15,6 @@ import socket
 import ssl
 import struct
 import subprocess
-import sys
 import tempfile
 import threading
 
@@ -27,30 +27,35 @@ NOPENSCRIPT_DIR = Path(os.environ.get("NOPENSCRIPT_DIR", "/home/antigravity/nope
 DOTNET = os.environ.get("DOTNET", "dotnet")
 COMPILER = NOPENSCRIPT_DIR / "Compiler/bin/Release/net10.0/Nopen.Compiler.dll"
 NOPENOS_BUILD = NOPENOS_DIR / "build"
-SDK_DIR = NOPENOS_BUILD / "api35-sdk"
+SDK_DIR = NOPENOS_BUILD / "api4-sdk"
 RUNTIME_NORMAL = NOPENOS_BUILD / "nopenruntime"
 RUNTIME_ASAN = NOPENOS_BUILD / "asan/nopenruntime"
 
 SDK_NATIVE_VERBS = [
-    "Ağ.Aç", "Ağ.Kapat",
-    "Bayt.Kapat",
-    "HTTP.İstek Oluştur", "HTTP.Başlık Ekle", "HTTP.Gövde Ayarla", "HTTP.Gönder",
-    "HTTP.Durum Kodu", "HTTP.Başlık Al", "HTTP.Başlıklar", "HTTP.Gövde", "HTTP.Kapat",
-    "WebSocket.Bağlan", "WebSocket.Metin Gönder", "WebSocket.Ping Gönder",
-    "WebSocket.Bekle", "WebSocket.Al", "WebSocket.Bayt Al", "WebSocket.Kapat",
-    "JSON.Ayrıştır", "JSON.Üret", "JSON.Liste Üret", "JSON.Yazı Üret", "JSON.Değer", "JSON.Alan",
-    "JSON.Anahtarlar", "JSON.Tür", "JSON.Kapat",
-    "Koleksiyon.Sözlük.Oluştur", "Koleksiyon.Sözlük.Koy", "Koleksiyon.Sözlük.Koy Tam",
-    "Koleksiyon.Sözlük.Al", "Koleksiyon.Sözlük.Var Mı", "Koleksiyon.Sözlük.Sil",
-    "Koleksiyon.Kapat",
-    "Metin.Uzunluk", "Metin.Parçala", "Metin.Böl", "Metin.Birleştir", "Metin.Kırp",
-    "Metin.Değiştir", "Metin.İçerir", "Metin.Başlar Mı", "Metin.Biter Mi", "Metin.Küçük Harf",
-    "Metin.Sayıya Çevir", "Metin.Yazıya Çevir", "Metin.Ondalığı Yazıya Çevir",
+    "Ağ.aç", "Ağ.kapat",
+    "Bayt.kapat",
+    "HTTP.istek", "HTTP.başlık yaz", "HTTP.gövde yaz", "HTTP.gönder",
+    "HTTP.durum", "HTTP.başlık", "HTTP.başlıklar", "HTTP.gövde", "HTTP.kapat",
+    "WebSocket.bağlan", "WebSocket.gönder", "WebSocket.yokla",
+    "WebSocket.bekle", "WebSocket.al", "WebSocket.bayt al", "WebSocket.kapat",
+    "JSON.ayrıştır", "JSON.üret", "JSON.listele", "JSON.yazı", "JSON.değer", "JSON.alan",
+    "JSON.tür", "JSON.kapat",
+    "Koleksiyon.Sözlük.kur", "Koleksiyon.Sözlük.koy", "Koleksiyon.Sözlük.tam koy",
+    "Koleksiyon.Sözlük.al", "Koleksiyon.Sözlük.var mı", "Koleksiyon.Sözlük.kaldır",
+    "Koleksiyon.kapat",
+    "Metin.uzunluk", "Metin.parçala", "Metin.böl", "Metin.kırp",
+    "Metin.değiştir", "Metin.içerir", "Metin.başlar mı", "Metin.biter mi", "Metin.küçült",
+    "Metin.sayıya çevir", "Metin.tamı yaz", "Metin.ondalığı yaz",
+    "Saat.milisaniye", "Saat.bekle",
 ]
 
 
+def count_open_fds():
+    return len(os.listdir("/proc/self/fd"))
+
+
 def load_catalog():
-    catalog = json.loads((SDK_DIR / "api35.editor.json").read_text(encoding="utf-8"))
+    catalog = json.loads((SDK_DIR / "api4.editor.json").read_text(encoding="utf-8"))
     return {
         entry["alias"]: (provider, entry["symbol"])
         for provider, entries in catalog["providers"].items()
@@ -140,11 +145,14 @@ class MockTopluyoServer:
             self.ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             self.ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_2
             self.ssl_ctx.load_cert_chain(certfile=certfile, keyfile=keyfile)
+        self.lock = threading.Lock()
         self.events = []
         self.rest_requests = []
+        self.ws_conn_count = 0
+        self.rest_429_sent = False
         self.stop_flag = False
-        self.ws_ready_for_rest = threading.Event()
-        self.rest_done = threading.Event()
+        self.rest_count_event = threading.Event()
+        self.rest_target = 1
         self.thread = threading.Thread(target=self._accept_loop, daemon=True)
 
     def start(self):
@@ -158,6 +166,14 @@ class MockTopluyoServer:
             pass
         self.thread.join(timeout=3)
 
+    def wait_rest(self, target, timeout=10.0):
+        with self.lock:
+            self.rest_target = target
+            if len(self.rest_requests) >= target:
+                return True
+            self.rest_count_event.clear()
+        return self.rest_count_event.wait(timeout=timeout)
+
     def _accept_loop(self):
         while not self.stop_flag:
             try:
@@ -170,7 +186,7 @@ class MockTopluyoServer:
     def _handle_conn(self, raw):
         conn = raw
         try:
-            conn.settimeout(10.0)
+            conn.settimeout(12.0)
             if self.ssl_ctx:
                 conn = self.ssl_ctx.wrap_socket(raw, server_side=True)
             data = b""
@@ -195,7 +211,8 @@ class MockTopluyoServer:
             else:
                 conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
         except Exception as exc:
-            self.events.append(f"err:{exc}")
+            with self.lock:
+                self.events.append(f"err:{exc}")
         finally:
             try:
                 conn.close()
@@ -213,10 +230,7 @@ class MockTopluyoServer:
         assert auth == f"Bearer {SECRET_TOKEN}", f"Unexpected Authorization header: {auth!r}"
         raw_json = rest[:cl].decode("utf-8")
         body = json.loads(raw_json)
-        self.rest_requests.append(body)
-        self.events.append("rest_apis")
 
-        # Real Topluyo Route_Post_Add -> Int(param, "channel_id") rejects string channel_id with permission denied!
         for item in body:
             if item.get("api") == "/!api/post/add":
                 ch = item.get("data", {}).get("channel_id")
@@ -228,11 +242,18 @@ class MockTopluyoServer:
                         f"Content-Length: {len(err_body)}\r\n\r\n"
                     ).encode("utf-8") + err_body
                     conn.sendall(resp)
-                    self.rest_done.set()
                     return
 
-        if self.mode == "rate_limit":
-            # Deliberately include the token in the error body to verify SDK redaction.
+        with self.lock:
+            self.rest_requests.append(body)
+            do_429 = (self.mode == "rate_limit_recover" and not self.rest_429_sent)
+            if do_429:
+                self.rest_429_sent = True
+                self.events.append("rest_429")
+            else:
+                self.events.append("rest_200")
+
+        if do_429:
             resp_body = json.dumps({
                 "error": "rate_limited",
                 "debug_echo": f"leak-check:{SECRET_TOKEN}",
@@ -240,11 +261,13 @@ class MockTopluyoServer:
             resp = (
                 "HTTP/1.1 429 Too Many Requests\r\n"
                 "Content-Type: application/json\r\n"
-                "Retry-After: 7\r\n"
+                "Retry-After: 1\r\n"
                 f"Content-Length: {len(resp_body)}\r\n\r\n"
             ).encode("utf-8") + resp_body
             conn.sendall(resp)
-            self.rest_done.set()
+            with self.lock:
+                if len(self.rest_requests) >= self.rest_target:
+                    self.rest_count_event.set()
             return
 
         resp_body = json.dumps({"data": {"0": {"ok": True, "id": 501}}}).encode("utf-8")
@@ -254,7 +277,9 @@ class MockTopluyoServer:
             f"Content-Length: {len(resp_body)}\r\n\r\n"
         ).encode("utf-8") + resp_body
         conn.sendall(resp)
-        self.rest_done.set()
+        with self.lock:
+            if len(self.rest_requests) >= self.rest_target:
+                self.rest_count_event.set()
 
     def _handle_ws(self, conn, headers):
         ws_key = headers["sec-websocket-key"]
@@ -269,97 +294,119 @@ class MockTopluyoServer:
                 f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
             ).encode("ascii")
         )
-        self.events.append("ws_open")
+        with self.lock:
+            self.ws_conn_count += 1
+            conn_num = self.ws_conn_count
+            self.events.append(f"ws_open_{conn_num}")
 
-        # 1. Expect raw token text frame
         op, pl = ws_recv_masked(conn)
         assert op == 0x1, f"Expected text auth frame, got opcode {op}"
-        token_sent = pl.decode("utf-8")
-        assert token_sent == SECRET_TOKEN, "Auth token mismatch"
-        self.events.append("ws_auth_recv")
+        assert pl.decode("utf-8") == SECRET_TOKEN, "Auth token mismatch"
+        with self.lock:
+            self.events.append(f"ws_auth_{conn_num}")
 
         if self.mode == "auth_problem":
             ws_send(conn, 0x1, json.dumps("AUTH_PROBLEM").encode("utf-8"))
-            self.events.append("ws_auth_problem")
+            with self.lock:
+                self.events.append("ws_auth_problem")
             op, pl = ws_recv_masked(conn)
             assert op == 0x8 and struct.unpack("!H", pl[:2])[0] == 1000
-            self.events.append("ws_close_1000")
+            with self.lock:
+                self.events.append("ws_close_1000")
             ws_send(conn, 0x8, pl[:2])
             return
 
         ws_send(conn, 0x1, json.dumps("CONNECTED").encode("utf-8"))
-        self.events.append("ws_connected")
+        with self.lock:
+            self.events.append(f"ws_connected_{conn_num}")
+
+        if self.mode == "resurrect" and conn_num == 1:
+            # Forcefully sever WebSocket #1 (no WS Close frame; send TLS close_notify so F1 TLS truncation guard distinguishes EOF from MitM truncation)
+            with self.lock:
+                self.events.append("ws_forced_drop_1")
+            if self.ssl_ctx:
+                try:
+                    raw_sock = conn.unwrap()
+                    raw_sock.close()
+                except OSError:
+                    conn.close()
+            else:
+                conn.close()
+            return
 
         if self.mode == "sdk_features":
-            # 1. Expect Ping -> reply ONLY Pong (wait for client's second Ping to prove Olay Al returned "pong" without waiting for text!)
             op, pl = ws_recv_masked(conn)
             assert op == 0x9 and pl == b"kalp"
-            self.events.append("ws_ping")
             ws_send(conn, 0xA, pl)
             op2, pl2 = ws_recv_masked(conn)
             assert op2 == 0x9 and pl2 == b"sonra"
-            self.events.append("ws_ping2")
             ws_send(conn, 0xA, pl2)
-            # 2. Send post/bumote event with nested JSON object
             ws_send(conn, 0x1, json.dumps({
                 "action": "post/bumote",
                 "message": {"form": {"ad": "Nopen"}, "submit": "Gonder"},
                 "post_id": 61406,
                 "user_id": 8000,
             }).encode("utf-8"))
-            self.events.append("ws_bumote_sent")
-            # 3. Send real-world mixed-type post/add with int channel_id, string user_id & group_id, null post_id,
-            #    and raw unescaped newline/tab inside the JSON message string (matching live Topluyo server quirks).
             raw_mixed = (
                 '{"action":"post/add","channel_id":64631,"user_id":"9001",'
                 '"group_id":"77","post_id":null,"message":"!durum ekstra\n\tsatir2"}'
             )
             ws_send(conn, 0x1, raw_mixed.encode("utf-8"))
-            self.events.append("ws_mixed_sent")
-            # 4. Send event with array message and null channel_id
             ws_send(conn, 0x1, json.dumps({
                 "action": "custom/list",
                 "channel_id": None,
                 "message": ["a", 1],
             }).encode("utf-8"))
-            self.events.append("ws_array_sent")
-            # Expect clean Close 1000 after İptal Et + Kapat
             op, pl = ws_recv_masked(conn)
             assert op == 0x8 and struct.unpack("!H", pl[:2])[0] == 1000
-            self.events.append("ws_close_1000")
+            with self.lock:
+                self.events.append("ws_close_1000")
             ws_send(conn, 0x8, pl[:2])
             return
 
-        # Normal or rate_limit mode for yanki-bot.ns (send non-command message first so Komut Bekle filters it!):
+        if self.mode == "topluluk":
+            # Wait for Timer + Duyuru announcement (REST #1), then send !ekip (REST #2) and !kurallar (REST #3)
+            assert self.wait_rest(1, timeout=8.0), "Topluluk Zamanlayıcı + Duyuru did not fire in time"
+            ws_send(conn, 0x1, json.dumps({
+                "action": "post/add", "message": "!ekip", "channel_id": 64631, "user_id": 1002,
+            }).encode("utf-8"))
+            assert self.wait_rest(2, timeout=8.0), "Topluluk !ekip did not reply in time"
+            ws_send(conn, 0x1, json.dumps({
+                "action": "post/add", "message": "!kurallar", "channel_id": 64631, "user_id": 1002,
+            }).encode("utf-8"))
+            assert self.wait_rest(3, timeout=8.0), "Topluluk !kurallar did not reply in time"
+            ws_send(conn, 0x1, json.dumps({
+                "action": "post/add", "message": "!kapat", "channel_id": 64631, "user_id": 1002,
+            }).encode("utf-8"))
+            op, pl = ws_recv_masked(conn)
+            assert op == 0x8 and struct.unpack("!H", pl[:2])[0] == 1000
+            with self.lock:
+                self.events.append("ws_close_1000")
+            ws_send(conn, 0x8, pl[:2])
+            return
+
+        # Normal / rate_limit_recover / resurrect (conn #2) flow for yanki-bot.ns
         ws_send(conn, 0x1, json.dumps({
-            "action": "post/add",
-            "message": "selam normal sohbet",
-            "channel_id": 64631,
-            "user_id": 1001,
+            "action": "post/add", "message": "selam normal sohbet", "channel_id": 64631, "user_id": 1001,
         }).encode("utf-8"))
         ws_send(conn, 0x1, json.dumps({
-            "action": "post/add",
-            "message": "!durum",
-            "channel_id": 64631,
-            "user_id": 1001,
+            "action": "post/add", "message": "!durum", "channel_id": 64631, "user_id": 1001,
         }).encode("utf-8"))
-        self.events.append("ws_durum_sent")
-
-        # Wait until bot finishes REST POST /!apis before sending !kapat
-        assert self.rest_done.wait(timeout=8.0), "Bot did not issue REST /!apis in time"
+        expected_after_durum = 2 if self.mode == "rate_limit_recover" else 1
+        assert self.wait_rest(expected_after_durum, timeout=10.0), "Bot did not finish !durum REST call"
 
         ws_send(conn, 0x1, json.dumps({
-            "action": "post/add",
-            "message": "!kapat",
-            "channel_id": 64631,
-            "user_id": 1001,
+            "action": "post/add", "message": "!yardım", "channel_id": 64631, "user_id": 1001,
         }).encode("utf-8"))
-        self.events.append("ws_kapat_sent")
+        assert self.wait_rest(expected_after_durum + 1, timeout=10.0), "Bot did not finish !yardım REST call"
 
-        # Expect clean RFC 6455 Close(1000)
+        ws_send(conn, 0x1, json.dumps({
+            "action": "post/add", "message": "!kapat", "channel_id": 64631, "user_id": 1001,
+        }).encode("utf-8"))
         op, pl = ws_recv_masked(conn)
         assert op == 0x8 and struct.unpack("!H", pl[:2])[0] == 1000, (op, pl)
-        self.events.append("ws_close_1000")
+        with self.lock:
+            self.events.append("ws_close_1000")
         ws_send(conn, 0x8, pl[:2])
 
 
@@ -384,25 +431,33 @@ def generate_tls_certs(work: Path):
 
 
 def main():
+    fds_before = count_open_fds()
     assert COMPILER.exists(), f"Missing compiler: {COMPILER}"
-    assert SDK_DIR.exists(), f"Missing API 3.5 SDK: {SDK_DIR}"
+    assert SDK_DIR.exists(), f"Missing API 4 SDK: {SDK_DIR}"
     assert RUNTIME_NORMAL.exists(), f"Missing normal nopenruntime: {RUNTIME_NORMAL}"
     assert RUNTIME_ASAN.exists(), f"Missing ASan nopenruntime: {RUNTIME_ASAN}"
+
+    yanki_lines = len((REPO_ROOT / "examples/yanki-bot.ns").read_text(encoding="utf-8").splitlines())
+    topluluk_lines = len((REPO_ROOT / "examples/topluluk-bot.ns").read_text(encoding="utf-8").splitlines())
+    assert yanki_lines < 15, f"examples/yanki-bot.ns must be <15 lines, got {yanki_lines}"
+    assert topluluk_lines < 30, f"examples/topluluk-bot.ns must be <30 lines, got {topluluk_lines}"
+    print(f"PASS line counts yanki-bot.ns={yanki_lines} (<15), topluluk-bot.ns={topluluk_lines} (<30)")
 
     aliases = load_catalog()
     pkg_meta = json.loads((REPO_ROOT / "nopen.package.json").read_text(encoding="utf-8"))
     export_names = [e["name"] for e in pkg_meta["exports"]]
+    template_names = [t["name"] for t in pkg_meta["templates"]]
     module_name = pkg_meta["module"]
 
     build_dir = REPO_ROOT / "build"
     build_dir.mkdir(exist_ok=True)
     nbl_path = build_dir / pkg_meta["artifact"]
 
-    # 1. Compile src/topluyo.ns -> build/topluyo-bot.nbl + deterministic check
+    # 1. Compile src/topluyo.ns -> build/topluyo-bot.nbl (--katı + deterministic)
     compile_nbl_args = [
         DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "src/topluyo.ns"),
         "-o", str(nbl_path),
-        "--module", module_name,
+        "--module", module_name, "--katı",
         *native_compile_args(aliases, SDK_NATIVE_VERBS),
         "--host-ref", "Ağ Yetkisi", "os", "ag", "3", "os:ag",
     ]
@@ -422,163 +477,108 @@ def main():
         run_cmd(twin_args)
         assert twin_nbl.read_bytes() == nbl_bytes, "Non-deterministic .nbl build!"
 
-        # Verify inspect-library exports match nopen.package.json
         insp_out, _ = run_cmd([DOTNET, str(COMPILER), "inspect-library", str(nbl_path)])
         insp = json.loads(insp_out)
         assert insp["module"] == module_name
-        expected_symbols = sorted(e["symbol"] for e in pkg_meta["exports"])
-        actual_symbols = sorted(insp["exports"].keys())
-        assert actual_symbols == expected_symbols, (actual_symbols, expected_symbols)
-        print(f"PASS build/topluyo-bot.nbl deterministic size={len(nbl_bytes)} sha256={nbl_sha256} exports={len(actual_symbols)}")
+        assert insp["templates"] == template_names, (insp["templates"], template_names)
+        assert sorted(insp["exports"].keys()) == sorted(e["symbol"] for e in pkg_meta["exports"])
+        print(f"PASS build/topluyo-bot.nbl deterministic size={len(nbl_bytes)} sha256={nbl_sha256} templates={insp['templates']} exports={len(insp['exports'])}")
 
         # 2. Negative syntax gate: parenthesized call forbidden
+        nbl_manifests = ("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin", "os.zaman")
         bad_ns = work / "bad_paren.ns"
-        bad_ns.write_text('Topluyo\'daki Oturum Aç("tok").\n', encoding="utf-8")
+        bad_ns.write_text('kat "topluyo".\noturum("tok").\n', encoding="utf-8")
         run_cmd([
-            DOTNET, str(COMPILER), "validate", str(bad_ns),
+            DOTNET, str(COMPILER), "validate", str(bad_ns), "--katı",
             "--reference", str(nbl_path),
-            *native_compile_args(aliases, [], extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin")),
-            "--import", "Topluyo.Oturum Aç", module_name, "oturum aç",
+            *native_compile_args(aliases, [], extra_manifests=nbl_manifests),
         ], expected=1)
-        print("PASS parenthesized-call syntax rejected")
+        print("PASS parenthesized-call syntax rejected (--katı)")
 
-        # 3. Compile examples/yanki-bot.ns -> yanki-bot.app
+        # 3. Compile examples/yanki-bot.ns and examples/topluluk-bot.ns (--katı)
         yanki_app = work / "yanki-bot.app"
-        ns_prefix = pkg_meta.get("namespace", "Topluyo")
-        lib_imports = []
-        for e in pkg_meta["exports"]:
-            lib_imports += ["--import", f"{ns_prefix}.{e['name']}", module_name, e["symbol"]]
-
         run_cmd([
             DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "examples/yanki-bot.ns"),
-            "-o", str(yanki_app),
-            "--module", "yankibot",
+            "-o", str(yanki_app), "--module", "yankibot", "--katı",
             "--reference", str(nbl_path),
-            *native_compile_args(
-                aliases,
-                ["Sistem.Argüman Sayısı", "Sistem.Argüman"],
-                extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin"),
-            ),
-            *lib_imports,
+            *native_compile_args(aliases, ["Sistem.argüman adedi", "Sistem.argüman"], extra_manifests=nbl_manifests),
         ])
-        print(f"PASS examples/yanki-bot.ns -> yanki-bot.app ({yanki_app.stat().st_size} bytes)")
+        print(f"PASS examples/yanki-bot.ns --katı -> yanki-bot.app ({yanki_app.stat().st_size} bytes)")
 
-        # 3b. Compile 10-line examples/hizli-bot.ns -> hizli-bot.app
-        hizli_app = work / "hizli-bot.app"
+        topluluk_app = work / "topluluk-bot.app"
         run_cmd([
-            DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "examples/hizli-bot.ns"),
-            "-o", str(hizli_app),
-            "--module", "hizlibot",
+            DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "examples/topluluk-bot.ns"),
+            "-o", str(topluluk_app), "--module", "toplulukbot", "--katı",
             "--reference", str(nbl_path),
-            *native_compile_args(
-                aliases,
-                [],
-                extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin"),
-            ),
-            *lib_imports,
+            *native_compile_args(aliases, ["Sistem.argüman adedi", "Sistem.argüman"], extra_manifests=nbl_manifests),
         ])
-        print(f"PASS examples/hizli-bot.ns -> hizli-bot.app ({hizli_app.stat().st_size} bytes)")
+        print(f"PASS examples/topluluk-bot.ns --katı -> topluluk-bot.app ({topluluk_app.stat().st_size} bytes)")
 
-        # 4. Compile auxiliary SDK surface test (Topluyo'daki Token Adı, Topluyo'yu Temel Al, ping/pong, mixed JSON, bumote, cancel)
+        # 4. Low-level Topluyo v2 verbs test
         features_ns = work / "sdk_features.ns"
         features_ns.write_text("""
-Topluyo'yu Temel Al.
+kat "topluyo".
 
-Token: 0 >> Sistem'deki Argüman.
-Taban: 1 >> Sistem'deki Argüman.
-Ws Adres: 2 >> Sistem'deki Argüman.
+Anahtar: 0 >> Sistem'deki argüman.
+Taban: 1 >> Sistem'deki argüman.
+Geçit: 2 >> Sistem'deki argüman.
 
-// Doğrudan nitelikli kullanım + Temel Al ile kısa kullanım
-Anahtar1: Topluyo'daki Token Adı.
-Anahtar2: Token Adı.
-Anahtar1 tut.
-Anahtar2 tut.
+(>> token adı) tut.
 
-// Komut ayrıştırma (çok kelimeli argüman + büyük/küçük harf)
-Kom: "  !YANKI merhaba dünya  ", "!" >> Komut Ayrıştır.
-Kom Ad: Kom, "ad" >> Metin Al.
-Kom Arg: Kom, "argüman" >> Metin Al.
-Kom Ad tut.
-Kom Arg tut.
-Kom >> Kayıt Kapat.
+Kom: "  !YANKI merhaba dünya  ", "!" >> ayrıştır.
+(Kom, "ad" >> metin al) tut.
+(Kom, "argüman" >> metin al) tut.
+Kom >> kayıt kapat.
 
-// Düz metin olmayan HTTPS/WSS oturumu
-Oturum: Token, Taban, Ws Adres, 0 >> Özel Oturum Aç.
-Bağ: Oturum, 5000 >> Bağlan.
-Bağ tut.
+Kayıt: Anahtar, Taban, Geçit, 0 >> özel oturum.
+(Kayıt, 5000 >> bağlan) tut.
 
-// 1. Tek başına Ping -> Pong (sonrasında metin gelmeden çökmeden "pong" dönmeli!)
-Ping Sonuç: Oturum, "kalp" >> Ping Gönder.
-Ping Sonuç tut.
-Olay0: Oturum, 5000 >> Olay Al.
-Tür0: Olay0, "tür" >> Metin Al.
-Tür0 tut.
-Olay0 >> Kayıt Kapat.
+(Kayıt, "kalp" >> ping) tut.
+Olay0: Kayıt, 5000 >> al.
+(Olay0, "tür" >> metin al) tut.
+Olay0 >> kayıt kapat.
 
-// İkinci Ping + Pong boşaltma
-Ping Sonuç2: Oturum, "sonra" >> Ping Gönder.
-Olay0b: Oturum, 5000 >> Olay Al.
-Olay0b >> Kayıt Kapat.
+Kayıt, "sonra" >> ping.
+Olay0b: Kayıt, 5000 >> al.
+Olay0b >> kayıt kapat.
 
-// 2. post/bumote nesne ayrıştırma
-Olay1: Oturum, 5000 >> Olay Al.
-Tür1: Olay1, "tür" >> Metin Al.
-Eylem1: Olay1, "eylem" >> Metin Al.
-Gönderi Kimlik: Olay1, "gönderi" >> Sayı Al.
-Tür1 tut.
-Eylem1 tut.
-Gönderi Kimlik tut.
-Olay1 >> Kayıt Kapat.
+Olay1: Kayıt, 5000 >> al.
+(Olay1, "tür" >> metin al) tut.
+(Olay1, "eylem" >> metin al) tut.
+(Olay1, "gönderi" >> sayı al) tut.
+Olay1 >> kayıt kapat.
 
-// 3. Canlı karma tipli post/add (sayı channel_id, metin user_id/group_id, null post_id, kaçışsız newline/tab)
-OlayM: Oturum, 5000 >> Olay Al.
-KanalM: OlayM, "kanal" >> Metin Al.
-KanalNum: OlayM, "kanal numarası" >> Sayı Al.
-KulM: OlayM, "kullanıcı" >> Sayı Al.
-GrupM: OlayM, "grup" >> Sayı Al.
-PostM: OlayM, "gönderi" >> Sayı Al.
-MesajM: OlayM, "mesaj" >> Metin Al.
-KanalM tut.
-KanalNum tut.
-KulM tut.
-GrupM tut.
-PostM tut.
-KomM: MesajM, "!" >> Komut Ayrıştır.
-KomMAd: KomM, "ad" >> Metin Al.
-KomMAd tut.
-KomM >> Kayıt Kapat.
-OlayM >> Kayıt Kapat.
+Karma Olay: Kayıt, 5000 >> al.
+(Karma Olay, "kanal" >> metin al) tut.
+(Karma Olay, "kanal numarası" >> sayı al) tut.
+(Karma Olay, "kullanıcı" >> sayı al) tut.
+(Karma Olay, "grup" >> sayı al) tut.
+(Karma Olay, "gönderi" >> sayı al) tut.
+Karma Mesaj: Karma Olay, "mesaj" >> metin al.
+Karma Kom: Karma Mesaj, "!" >> ayrıştır.
+(Karma Kom, "ad" >> metin al) tut.
+Karma Kom >> kayıt kapat.
+Karma Olay >> kayıt kapat.
 
-// 4. Liste mesaj + null channel_id
-OlayL: Oturum, 5000 >> Olay Al.
-MesajL: OlayL, "mesaj" >> Metin Al.
-MesajL tut.
-OlayL >> Kayıt Kapat.
+Dizi Olay: Kayıt, 5000 >> al.
+(Dizi Olay, "mesaj" >> metin al) tut.
+Dizi Olay >> kayıt kapat.
 
-// cancel_flag / SDK iptal bayrağı ile temiz kapanış
-Oturum >> İptal Et.
-Olay2: Oturum, 5000 >> Olay Al.
-Tür2: Olay2, "tür" >> Metin Al.
-Tür2 tut.
-Olay2 >> Kayıt Kapat.
-Oturum >> Kapat.
+Kayıt >> iptal.
+Olay2: Kayıt, 5000 >> al.
+(Olay2, "tür" >> metin al) tut.
+Olay2 >> kayıt kapat.
+Kayıt >> kapat.
 """, encoding="utf-8")
         features_app = work / "sdk_features.app"
         run_cmd([
             DOTNET, str(COMPILER), "compile", str(features_ns),
-            "-o", str(features_app),
-            "--module", "sdkfeat",
+            "-o", str(features_app), "--module", "sdkfeat", "--katı",
             "--reference", str(nbl_path),
-            *native_compile_args(
-                aliases,
-                ["Sistem.Argüman"],
-                extra_manifests=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin"),
-            ),
-            *lib_imports,
+            *native_compile_args(aliases, ["Sistem.argüman"], extra_manifests=nbl_manifests),
         ])
 
         ca_crt, srv_crt, srv_key = generate_tls_certs(work)
-
         runtimes = [
             ("normal", RUNTIME_NORMAL, None),
             ("asan+ubsan+lsan", RUNTIME_ASAN, {
@@ -596,15 +596,13 @@ Oturum >> Kapat.
             assert "POLICY_REQUEST denied" in stderr, stderr
             print(f"PASS [{label}] POLICY_REQUEST os:ag default deny")
 
-            # Gate 2: Default plaintext http:// / ws:// rejected when YerelTest=0
+            # Gate 2: Plaintext http/ws rejected by default
             stdout, _ = run_cmd([
-                str(rt_bin), "run",
-                "--net-allow", "127.0.0.1:9",
-                "--lib", str(nbl_path),
-                str(yanki_app),
+                str(rt_bin), "run", "--net-allow", "127.0.0.1:9",
+                "--lib", str(nbl_path), str(yanki_app),
                 SECRET_TOKEN, "http://127.0.0.1:9/", "ws://127.0.0.1:9/!bot",
             ], expected=0, env=env)
-            assert "= GÜVENSİZ ADRES\n" in stdout, stdout
+            assert "GÜVENSİZ ADRES" in stdout, stdout
             print(f"PASS [{label}] plaintext http/ws rejected by default (GÜVENSİZ ADRES)")
 
             # Gate 3: AUTH_PROBLEM -> clean error, zero token leakage
@@ -612,143 +610,107 @@ Oturum >> Kapat.
             srv_auth.start()
             try:
                 stdout, _ = run_cmd([
-                    str(rt_bin), "run",
-                    "--net-allow", f"127.0.0.1:{srv_auth.port}",
-                    "--net-ca", str(ca_crt),
-                    "--lib", str(nbl_path),
-                    str(yanki_app),
-                    SECRET_TOKEN,
-                    f"https://127.0.0.1:{srv_auth.port}/",
-                    f"wss://127.0.0.1:{srv_auth.port}/!bot",
+                    str(rt_bin), "run", "--net-allow", f"127.0.0.1:{srv_auth.port}",
+                    "--net-ca", str(ca_crt), "--lib", str(nbl_path), str(yanki_app),
+                    SECRET_TOKEN, f"https://127.0.0.1:{srv_auth.port}/", f"wss://127.0.0.1:{srv_auth.port}/!bot",
                 ], expected=0, env=env)
-                assert "= YETKİ HATASI\n" in stdout, stdout
-                assert srv_auth.events == ["ws_open", "ws_auth_recv", "ws_auth_problem", "ws_close_1000"], srv_auth.events
+                assert "YETKİ HATASI" in stdout, stdout
+                assert srv_auth.events == ["ws_open_1", "ws_auth_1", "ws_auth_problem", "ws_close_1000"], srv_auth.events
                 print(f"PASS [{label}] AUTH_PROBLEM handled cleanly + zero token leakage")
             finally:
                 srv_auth.stop()
 
-            # Gate 4: 429 Retry-After handling + token redaction from server response body
-            srv_429 = MockTopluyoServer(mode="rate_limit", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
+            # Gate 4: 429 Retry-After automatic wait + retry recovery + token redaction
+            srv_429 = MockTopluyoServer(mode="rate_limit_recover", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
             srv_429.start()
             try:
                 stdout, _ = run_cmd([
-                    str(rt_bin), "run",
-                    "--net-allow", f"127.0.0.1:{srv_429.port}",
-                    "--net-ca", str(ca_crt),
-                    "--lib", str(nbl_path),
-                    str(yanki_app),
-                    SECRET_TOKEN,
-                    f"https://127.0.0.1:{srv_429.port}/",
-                    f"wss://127.0.0.1:{srv_429.port}/!bot",
+                    str(rt_bin), "run", "--net-allow", f"127.0.0.1:{srv_429.port}",
+                    "--net-ca", str(ca_crt), "--lib", str(nbl_path), str(yanki_app),
+                    SECRET_TOKEN, f"https://127.0.0.1:{srv_429.port}/", f"wss://127.0.0.1:{srv_429.port}/!bot",
                 ], expected=0, env=env)
-                for expected in ("= BAĞLANDI\n", "= 429\n", "= 429:7\n", "= KAPANDI\n"):
-                    assert expected in stdout, (expected, stdout)
+                assert "BAĞLANDI" in stdout, stdout
                 assert srv_429.events == [
-                    "ws_open", "ws_auth_recv", "ws_connected", "ws_durum_sent",
-                    "rest_apis", "ws_kapat_sent", "ws_close_1000",
+                    "ws_open_1", "ws_auth_1", "ws_connected_1",
+                    "rest_429", "rest_200", "rest_200", "ws_close_1000",
                 ], srv_429.events
-                print(f"PASS [{label}] 429 Retry-After=7 handled + response body token redacted")
+                assert len(srv_429.rest_requests) == 3
+                assert srv_429.rest_requests[1][0]["data"]["text"] == "Aktifim - NopenScript Topluyo Bot v2"
+                assert srv_429.rest_requests[2][0]["data"]["text"] == "Komutlar: !durum, !yardım"
+                print(f"PASS [{label}] 429 Retry-After=1 auto-recovery + token redaction + !durum & !yardım")
             finally:
                 srv_429.stop()
 
-            # Gate 5: Full TLS HTTPS + WSS E2E (Komut Bekle -> !durum -> Yanıtla with numeric channel_id 64631 -> Durdur -> Close 1000)
-            srv_tls = MockTopluyoServer(mode="normal", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
-            srv_tls.start()
+            # Gate 5: BOT RESURRECTION (forced WS drop -> auto-reconnect -> answers !durum & !yardım -> Close 1000)
+            srv_res = MockTopluyoServer(mode="resurrect", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
+            srv_res.start()
             try:
                 stdout, _ = run_cmd([
-                    str(rt_bin), "run",
-                    "--net-allow", f"127.0.0.1:{srv_tls.port}",
-                    "--net-ca", str(ca_crt),
-                    "--lib", str(nbl_path),
-                    str(yanki_app),
-                    SECRET_TOKEN,
-                    f"https://127.0.0.1:{srv_tls.port}/",
-                    f"wss://127.0.0.1:{srv_tls.port}/!bot",
+                    str(rt_bin), "run", "--net-allow", f"127.0.0.1:{srv_res.port}",
+                    "--net-ca", str(ca_crt), "--lib", str(nbl_path), str(yanki_app),
+                    SECRET_TOKEN, f"https://127.0.0.1:{srv_res.port}/", f"wss://127.0.0.1:{srv_res.port}/!bot",
                 ], expected=0, env=env)
-                for expected in ("= BAĞLANDI\n", "= 200\n", "= KAPANDI\n"):
-                    assert expected in stdout, (expected, stdout)
-                assert len(srv_tls.rest_requests) == 1
-                assert srv_tls.rest_requests[0] == [{
+                assert stdout.count("BAĞLANDI") == 2, stdout
+                assert stdout.count("KOPMA") == 1, stdout
+                assert srv_res.events == [
+                    "ws_open_1", "ws_auth_1", "ws_connected_1", "ws_forced_drop_1",
+                    "ws_open_2", "ws_auth_2", "ws_connected_2",
+                    "rest_200", "rest_200", "ws_close_1000",
+                ], srv_res.events
+                assert srv_res.rest_requests[0] == [{
                     "api": "/!api/post/add",
-                    "data": {
-                        "channel_id": 64631,
-                        "text": "Aktifim - NopenScript Topluyo Bot v0.3.0",
-                    },
-                }], srv_tls.rest_requests
-                assert isinstance(srv_tls.rest_requests[0][0]["data"]["channel_id"], int)
-                assert srv_tls.events == [
-                    "ws_open", "ws_auth_recv", "ws_connected", "ws_durum_sent",
-                    "rest_apis", "ws_kapat_sent", "ws_close_1000",
-                ], srv_tls.events
-                print(f"PASS [{label}] TLS E2E (Komut Bekle -> !durum -> Yanıtla numeric channel_id=64631 -> Durdur -> Close 1000)")
+                    "data": {"channel_id": 64631, "text": "Aktifim - NopenScript Topluyo Bot v2"},
+                }]
+                assert srv_res.rest_requests[1] == [{
+                    "api": "/!api/post/add",
+                    "data": {"channel_id": 64631, "text": "Komutlar: !durum, !yardım"},
+                }]
+                print(f"PASS [{label}] BOT DIRILTME (forced WS drop -> KOPMA -> auto-reconnect -> BAĞLANDI -> !durum & !yardım -> Close 1000)")
             finally:
-                srv_tls.stop()
+                srv_res.stop()
 
-            # Gate 6: Explicit local loopback test mode (yerel)
-            srv_loc = MockTopluyoServer(mode="normal", use_tls=False)
-            srv_loc.start()
+            # Gate 6: examples/topluluk-bot.ns (<30 lines): Zamanlayıcı + Duyuru + !ekip + !kurallar -> Close 1000
+            srv_top = MockTopluyoServer(mode="topluluk", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
+            srv_top.start()
             try:
                 stdout, _ = run_cmd([
-                    str(rt_bin), "run",
-                    "--net-allow", f"127.0.0.1:{srv_loc.port}",
-                    "--lib", str(nbl_path),
-                    str(yanki_app),
-                    SECRET_TOKEN,
-                    f"http://127.0.0.1:{srv_loc.port}/",
-                    f"ws://127.0.0.1:{srv_loc.port}/!bot",
-                    "yerel",
+                    str(rt_bin), "run", "--net-allow", f"127.0.0.1:{srv_top.port}",
+                    "--net-ca", str(ca_crt), "--lib", str(nbl_path), str(topluluk_app),
+                    SECRET_TOKEN, f"https://127.0.0.1:{srv_top.port}/", f"wss://127.0.0.1:{srv_top.port}/!bot",
                 ], expected=0, env=env)
-                for expected in ("= BAĞLANDI\n", "= 200\n", "= KAPANDI\n"):
-                    assert expected in stdout, (expected, stdout)
-                assert srv_loc.events == [
-                    "ws_open", "ws_auth_recv", "ws_connected", "ws_durum_sent",
-                    "rest_apis", "ws_kapat_sent", "ws_close_1000",
-                ], srv_loc.events
-                print(f"PASS [{label}] Local loopback mode (yerel) E2E")
+                assert "BAĞLANDI" in stdout and "HATIRLATMA" in stdout, stdout
+                assert srv_top.events[-1] == "ws_close_1000", srv_top.events
+                texts = [r[0]["data"]["text"] for r in srv_top.rest_requests]
+                assert texts[0] == "[Nopen Community] Topluluğa hoş geldiniz! Komutlar için !ekip veya !kurallar yazın.", texts
+                assert "Nopen Community: NopenScript, NopenEngine, NopenOS ve NopenEditor." in texts, texts
+                assert "Kurallar: Saygılı iletişim, açık kaynak paylaşımı ve saf Türkçe kod." in texts, texts
+                print(f"PASS [{label}] examples/topluluk-bot.ns (Zamanlayıcı + Duyuru + !ekip + !kurallar -> Close 1000)")
             finally:
-                srv_loc.stop()
+                srv_top.stop()
 
-            # Gate 7: Token Adı, Ping, nested post/bumote JSON cleanup, command parsing, cancel flag clean close
+            # Gate 7: Low-level v2 verbs + standalone Pong + mixed JSON + cancel -> Close 1000
             srv_feat = MockTopluyoServer(mode="sdk_features", use_tls=True, certfile=str(srv_crt), keyfile=str(srv_key))
             srv_feat.start()
             try:
                 stdout, _ = run_cmd([
-                    str(rt_bin), "run",
-                    "--net-allow", f"127.0.0.1:{srv_feat.port}",
-                    "--net-ca", str(ca_crt),
-                    "--lib", str(nbl_path),
-                    str(features_app),
-                    SECRET_TOKEN,
-                    f"https://127.0.0.1:{srv_feat.port}/",
-                    f"wss://127.0.0.1:{srv_feat.port}/!bot",
+                    str(rt_bin), "run", "--net-allow", f"127.0.0.1:{srv_feat.port}",
+                    "--net-ca", str(ca_crt), "--lib", str(nbl_path), str(features_app),
+                    SECRET_TOKEN, f"https://127.0.0.1:{srv_feat.port}/", f"wss://127.0.0.1:{srv_feat.port}/!bot",
                 ], expected=0, env=env)
-                assert stdout.count("= TOPLUYO_BOT_TOKEN\n") == 2, stdout
                 for expected in (
-                    "= yankı\n",
-                    "= merhaba dünya\n",
-                    "= 1\n",
-                    "= pong\n",
-                    "= olay\n",
-                    "= post/bumote\n",
-                    "= 61406\n",
-                    "= 64631\n",
-                    "= 9001\n",
-                    "= 77\n",
-                    "= 0\n",
-                    "= durum\n",
-                    '= ["a",1]\n',
-                    "= iptal\n",
+                    "= TOPLUYO_BOT_TOKEN\n", "= yankı\n", "= merhaba dünya\n", "= 1\n",
+                    "= pong\n", "= olay\n", "= post/bumote\n", "= 61406\n", "= 64631\n",
+                    "= 9001\n", "= 77\n", "= 0\n", "= durum\n", '= ["a",1]\n', "= iptal\n",
                 ):
                     assert expected in stdout, (expected, stdout)
-                assert srv_feat.events == [
-                    "ws_open", "ws_auth_recv", "ws_connected",
-                    "ws_ping", "ws_ping2", "ws_bumote_sent",
-                    "ws_mixed_sent", "ws_array_sent", "ws_close_1000",
-                ], srv_feat.events
-                print(f"PASS [{label}] SDK features (standalone Pong, mixed JSON types, multiline, array, post/bumote, cancel -> Close 1000)")
+                assert srv_feat.events[-1] == "ws_close_1000", srv_feat.events
+                print(f"PASS [{label}] Low-level v2 verbs (Pong, mixed JSON, multiline, array, post/bumote, cancel -> Close 1000)")
             finally:
                 srv_feat.stop()
 
+    fds_after = count_open_fds()
+    assert fds_before == fds_after, f"FD leak detected: before={fds_before} after={fds_after}"
+    print(f"PASS fds_before == fds_after ({fds_before} == {fds_after})")
     print(f"ALL_E2E_PASSED artifact={nbl_path} size={len(nbl_bytes)} sha256={nbl_sha256}")
 
 

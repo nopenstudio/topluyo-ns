@@ -1,73 +1,14 @@
-// Topluyo Yankı / Durum Botu Örneği (v0.3.0 — Yüksek Seviyeli Yüzey)
-Topluyo'yu Temel Al.
+kat "topluyo".
 
-Arg Sayısı: Sistem'deki Argüman Sayısı.
-Token: 0 >> Sistem'deki Argüman.
-Bot: 0.
-Taban Adres: "".
-Ws Adres: "".
-Mod: "".
-Yerel Mod: 0.
-
-Arg Sayısı = 1 ise {
-    Bot: Token >> Başlat.
-}
-
-Arg Sayısı = 3 ise {
-    Taban Adres: 1 >> Sistem'deki Argüman.
-    Ws Adres: 2 >> Sistem'deki Argüman.
-    Bot: Token, Taban Adres, Ws Adres, 0 >> Özel Oturum Aç.
-    Bot, 5000 >> Bağlan.
-}
-
-Arg Sayısı = 4 ise {
-    Taban Adres: 1 >> Sistem'deki Argüman.
-    Ws Adres: 2 >> Sistem'deki Argüman.
-    Mod: 3 >> Sistem'deki Argüman.
-    Mod = "yerel" ise { Yerel Mod: 1. }
-    Bot: Token, Taban Adres, Ws Adres, Yerel Mod >> Özel Oturum Aç.
-    Bot, 5000 >> Bağlan.
-}
-
-Başladı Mı: Bot >> Aktif Mi.
-
-Başladı Mı = 0 ise {
-    (Bot >> Son Hata) tut.
-    Bot >> Kapat.
-}
-
-Başladı Mı = 1 ise {
-    "BAĞLANDI" tut.
-    Son Kod: 0.
-    Son Hız Sınırı: 0.
-    Son Tekrar Dene: "".
-
-    {
-        Komut: Bot >> Komut Bekle.
-        Ad: Komut, "ad" >> Metin Al.
-
-        Ad = "durum" ise {
-            Yanıt: Bot, "Aktifim - NopenScript Topluyo Bot v0.3.0" >> Yanıtla.
-            Son Kod: Yanıt, "durum kodu" >> Sayı Al.
-            Son Hız Sınırı: Yanıt, "hız sınırı" >> Sayı Al.
-            Son Hız Sınırı = 1 ise {
-                Son Tekrar Dene: Yanıt, "tekrar dene saniye" >> Metin Al.
-            }
-        }
-        Ad = "kapat" ise {
-            Bot >> Durdur.
-        }
-
-        (Bot >> Aktif Mi) = 1 ise tekrarla.
-    }
-
-    Son Kod = 0 değil ise {
-        Son Kod tut.
-    }
-    Son Hız Sınırı = 1 ise {
-        ("429:" + Son Tekrar Dene) tut.
-    }
-
-    Bot >> Kapat.
-    "KAPANDI" tut.
+Bot oluştur Yankı Bot: {
+    (0 >> Sistem'deki argüman) >> anahtar.
+    ((>> Sistem'deki argüman adedi) = 3) ise { (1 >> Sistem'deki argüman), (2 >> Sistem'deki argüman) >> adres. }
+    ((>> Sistem'deki argüman adedi) = 4) ise { (1 >> Sistem'deki argüman), (2 >> Sistem'deki argüman) >> adres. 1 >> yerel. }
+    "!" >> önek. 1 >> yeniden bağlan. 30 >> kalp atışı.
+    Fiil oluştur hazır: { "BAĞLANDI" tut. }
+    Fiil oluştur kopma: { "KOPMA" tut. }
+    Fiil oluştur hata: { (>> bu'daki hata bilgisi) tut. }
+    Komut oluştur Durum: { "Bot durumunu gösterir" >> açıklama. Fiil oluştur çalış: { "Aktifim - NopenScript Topluyo Bot v2" >> bu'daki yanıtla. } }
+    Komut oluştur Yardım: { "Komutları listeler" >> açıklama. Fiil oluştur çalış: { "Komutlar: !durum, !yardım" >> bu'daki yanıtla. } }
+    İzler: "". { Olay: >> adım. Olay = "hazır" ise { İzler: İzler + (>> hazır) + "|". } Olay = "kopma" ise { İzler: İzler + (>> kopma) + "|". } Olay = "hata" ise { İzler: İzler + (>> hata) + "|". } (Kutu, "durum" >> Durum'daki uygun mu) = 1 ise { >> Durum'daki çalış. } (Kutu, "yardım" >> Yardım'daki uygun mu) = 1 ise { >> Yardım'daki çalış. } Olay = "komut:kapat" ise { >> durdur. } (>> aktif mi) = 1 ise tekrarla. } İzler tut.
 }

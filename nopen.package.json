@@ -1,7 +1,7 @@
 {
   "id": "topluyo-bot",
   "name": "Topluyo Bot SDK",
-  "version": "0.3.0",
+  "version": "2.0.0",
   "license": "MIT",
   "minOsApi": "3.5",
   "policies": [
@@ -16,242 +16,111 @@
     "os.bayt",
     "os.json",
     "os.koleksiyon",
-    "os.metin"
+    "os.metin",
+    "os.zaman"
   ],
-  "summary": "Saf NopenScript Topluyo Bot SDK v0.3.0 — sayısal channel_id uyumlu, 10 satırlık ergonomi (Başlat, Komut Bekle, Yanıtla, Durdur, Aktif Mi) ve eksiksiz boşluklu Türkçe yüzey.",
-  "exports": [
+  "summary": "NopenScript v2 (--katı) deklaratif Topluyo Bot SDK — Bot, Komut, Zamanlayıcı ve Duyuru şablonları, otomatik yeniden bağlanma (backoff), 429 Retry-After kurtarma ve v2 küçük harfli protokol fiilleri.",
+  "templates": [
     {
-      "name": "Başlat",
-      "symbol": "başlat",
-      "kind": "fiil",
-      "params": [
-        { "name": "Token", "type": "Yazı" }
+      "name": "Bot",
+      "kind": "şablon",
+      "verbs": [
+        { "name": "anahtar", "params": [{ "name": "Girdi Anahtar", "type": "Yazı" }], "returns": "-", "summary": "Bot yetkilendirme anahtarını ayarlar." },
+        { "name": "önek", "params": [{ "name": "Girdi Önek", "type": "Yazı" }], "returns": "-", "summary": "Komut önekini ayarlar (varsayılan '!')." },
+        { "name": "adres", "params": [{ "name": "Taban Adresi", "type": "Yazı" }, { "name": "Geçit Adresi", "type": "Yazı" }], "returns": "-", "summary": "Özel REST ve WebSocket adreslerini yapılandırır (self-host sigortası)." },
+        { "name": "yerel", "params": [{ "name": "Yerel Modu", "type": "Tam Sayı" }], "returns": "-", "summary": "Yalnızca yerel loopback testleri için düz metin modunu açar (varsayılan 0)." },
+        { "name": "yeniden bağlan", "params": [{ "name": "Diriltme Modu", "type": "Tam Sayı" }], "returns": "-", "summary": "Kopma durumunda kademeli bekleme (backoff) ile otomatik bot diriltmeyi açar." },
+        { "name": "kalp atışı", "params": [{ "name": "Kalp Saniyesi", "type": "Tam Sayı" }], "returns": "-", "summary": "Periyodik WebSocket Ping aralığını saniye cinsinden ayarlar (varsayılan 30)." },
+        { "name": "adım", "params": [], "returns": "Yazı", "summary": "Bağlantı, diriltme, kalp atışı ve olay alımını yönetip olay adını döndürür." },
+        { "name": "yanıtla", "params": [{ "name": "İleti Metni", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Son mesajın kanalına 429 Retry-After uyumlu yanıt gönderir." },
+        { "name": "gönder", "params": [{ "name": "Hedef Kanalı", "type": "Yazı" }, { "name": "İleti Metni", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Belirtilen kanala 429 Retry-After uyumlu mesaj gönderir." },
+        { "name": "yazar", "params": [], "returns": "Yazı", "summary": "Son mesajı gönderen kullanıcı kimliğini döndürür." },
+        { "name": "kanal", "params": [], "returns": "Yazı", "summary": "Son mesajın kanal kimliğini döndürür." },
+        { "name": "içerik", "params": [], "returns": "Yazı", "summary": "Son gelen mesaj metnini döndürür." },
+        { "name": "argüman", "params": [], "returns": "Yazı", "summary": "Son gelen komutun argüman metnini döndürür." },
+        { "name": "durum bilgisi", "params": [], "returns": "Yazı", "summary": "Bot oturumunun geçerli durumunu döndürür." },
+        { "name": "hata bilgisi", "params": [], "returns": "Yazı", "summary": "Anahtar içermeyen güvenli son hata kodunu döndürür." },
+        { "name": "son kod", "params": [], "returns": "Tam Sayı", "summary": "Son HTTP yanıt durum kodunu döndürür." },
+        { "name": "aktif mi", "params": [], "returns": "Tam Sayı", "summary": "Bot çalışıyorsa 1, durduysa kaynakları serbest bırakıp 0 döndürür." },
+        { "name": "durdur", "params": [], "returns": "-", "summary": "WebSocket bağlantısını Close 1000 ile kapatıp anahtarı bellekten temizler." }
       ],
-      "returns": "Tam Sayı",
-      "summary": "Varsayılan Topluyo uç noktalarına bağlanıp yüksek seviyeli bot oturumu başlatır."
+      "hooks": ["hazır", "mesaj", "kopma", "hata"],
+      "summary": "Deklaratif Topluyo bot kökü — bağlantı, diriltme, kalp atışı ve 429 kurtarmayı otomatik yönetir."
     },
     {
-      "name": "Komut Bekle",
-      "symbol": "komut bekle",
-      "kind": "fiil",
-      "params": [
-        { "name": "Bot", "type": "Tam Sayı" }
+      "name": "Komut",
+      "kind": "şablon",
+      "verbs": [
+        { "name": "açıklama", "params": [{ "name": "Yeni Bilgi", "type": "Yazı" }], "returns": "-", "summary": "Komut açıklamasını ayarlar." },
+        { "name": "bekleme", "params": [{ "name": "Yeni Süre", "type": "Tam Sayı" }], "returns": "-", "summary": "Komut bekleme (cooldown) süresini saniye cinsinden ayarlar." },
+        { "name": "yetki", "params": [{ "name": "Yeni Yetki", "type": "Yazı" }], "returns": "-", "summary": "Komutu çalıştırmak için gerekli yetkiyi belirler." },
+        { "name": "uygun mu", "params": [{ "name": "Hedef Kutu", "type": "Tam Sayı" }, { "name": "Aranan Ad", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Komutu üst Bot'a bağlar; ad, bekleme ve yetki uygunsa 1 döndürür." },
+        { "name": "yanıtla", "params": [{ "name": "İleti Metni", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Komutu tetikleyen kanala yanıt gönderir." },
+        { "name": "gönder", "params": [{ "name": "Hedef Kanalı", "type": "Yazı" }, { "name": "İleti Metni", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Belirtilen kanala mesaj gönderir." },
+        { "name": "yazar", "params": [], "returns": "Yazı", "summary": "Komutu çağıran kullanıcı kimliğini döndürür." },
+        { "name": "kanal", "params": [], "returns": "Yazı", "summary": "Komutun geldiği kanal kimliğini döndürür." },
+        { "name": "içerik", "params": [], "returns": "Yazı", "summary": "Ham mesaj içeriğini döndürür." },
+        { "name": "argüman", "params": [], "returns": "Yazı", "summary": "Komut argüman metnini döndürür." }
       ],
-      "returns": "Tam Sayı",
-      "summary": "Zaman aşımı sayacını, periyodik Ping canlılık sinyalini, mesaj filtrelemeyi, komut ayrıştırmayı ve önceki kaydın kapatılmasını otomatik yönetip sonraki komutu döndürür."
+      "hooks": ["çalış"],
+      "summary": "Üst Bot'a bağlanan bekleme ve yetki destekli deklaratif komut şablonu."
     },
     {
-      "name": "Yanıtla",
-      "symbol": "yanıtla",
-      "kind": "fiil",
-      "params": [
-        { "name": "Bot", "type": "Tam Sayı" },
-        { "name": "Mesaj", "type": "Yazı" }
+      "name": "Zamanlayıcı",
+      "kind": "şablon",
+      "verbs": [
+        { "name": "süre", "params": [{ "name": "Yeni Süre", "type": "Tam Sayı" }], "returns": "-", "summary": "Tetikleme aralığını saniye cinsinden ayarlar." },
+        { "name": "zamanı mı", "params": [{ "name": "Hedef Kutu", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Üst Bot'a bağlanıp süre dolduğunda 1 döndürür." },
+        { "name": "gönder", "params": [{ "name": "Hedef Kanalı", "type": "Yazı" }, { "name": "İleti Metni", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Zamanlayıcı içinden doğrudan hedef kanala mesaj gönderir." }
       ],
-      "returns": "Tam Sayı",
-      "summary": "Son gelen mesajın kanalına doğrudan tırnaksız sayısal channel_id ile yanıt gönderir."
+      "hooks": ["tetikle"],
+      "summary": "Üst Bot'a bağlanan periyodik zamanlayıcı şablonu."
     },
     {
-      "name": "Durdur",
-      "symbol": "durdur",
-      "kind": "fiil",
-      "params": [
-        { "name": "Bot", "type": "Tam Sayı" }
+      "name": "Duyuru",
+      "kind": "şablon",
+      "verbs": [
+        { "name": "bağla", "params": [{ "name": "Hedef Kutu", "type": "Tam Sayı" }], "returns": "-", "summary": "Duyuruyu bot oturumuna bağlar." },
+        { "name": "kanal", "params": [{ "name": "Yeni Kanal", "type": "Yazı" }], "returns": "-", "summary": "Hedef kanal kimliğini ayarlar." },
+        { "name": "başlık", "params": [{ "name": "Yeni Başlık", "type": "Yazı" }], "returns": "-", "summary": "Duyuru başlığını ayarlar." },
+        { "name": "metin", "params": [{ "name": "Yeni Metin", "type": "Yazı" }], "returns": "-", "summary": "Duyuru gövde metnini ayarlar." },
+        { "name": "gönder", "params": [], "returns": "Tam Sayı", "summary": "Biçimli duyuru mesajını hedef kanala tek çağrıda gönderir." }
       ],
-      "returns": "-",
-      "summary": "Bot bağlantısını Close 1000 ile kapatır, geçici kayıtları ve token'ı temizler."
-    },
-    {
-      "name": "Aktif Mi",
-      "symbol": "aktif mi",
-      "kind": "fiil",
-      "params": [
-        { "name": "Bot", "type": "Tam Sayı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "Bot oturumu bağlı ve aktifse 1, değilse 0 döndürür."
-    },
-    {
-      "name": "Token Adı",
-      "symbol": "token adı",
-      "kind": "fiil",
-      "params": [],
-      "returns": "Yazı",
-      "summary": "Topluyo bot token ortam değişkeni adını döndürür."
-    },
-    {
-      "name": "Oturum Aç",
-      "symbol": "oturum aç",
-      "kind": "fiil",
-      "params": [
-        { "name": "Token", "type": "Yazı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "Varsayılan güvenli Topluyo uç noktalarıyla (https://topluyo.com/ ve wss://topluyo.com/!bot) alt düzey bot oturumu açar."
-    },
-    {
-      "name": "Özel Oturum Aç",
-      "symbol": "özel oturum aç",
-      "kind": "fiil",
-      "params": [
-        { "name": "Token", "type": "Yazı" },
-        { "name": "Taban", "type": "Yazı" },
-        { "name": "Ağ Geçidi", "type": "Yazı" },
-        { "name": "Yerel", "type": "Tam Sayı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "Özel REST/WebSocket adresleriyle oturum açar; Yerel=0 iken yalnızca https:// ve wss:// kabul eder."
-    },
-    {
-      "name": "Bağlan",
-      "symbol": "bağlan",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "Süre", "type": "Tam Sayı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "WebSocket ağ geçidine bağlanır, token doğrulamasını yapar ve el sıkışmayı tamamlar."
-    },
-    {
-      "name": "İstek Gönder",
-      "symbol": "istek gönder",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "Yol", "type": "Yazı" },
-        { "name": "Veri", "type": "Yazı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "POST /!apis uç noktasına Bearer yetkilendirmeli istek gönderir; 429 Retry-After başlığını okuyup sonuç kaydı döndürür."
-    },
-    {
-      "name": "Mesaj Gönder",
-      "symbol": "mesaj gönder",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "Kanal", "type": "Yazı" },
-        { "name": "Mesaj", "type": "Yazı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "/!api/post/add üzerinden belirtilen kanala sayısal channel_id ile metin mesajı gönderir."
-    },
-    {
-      "name": "Olay Bekle",
-      "symbol": "olay bekle",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "Süre", "type": "Tam Sayı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "WebSocket olay beklemesi yapar (0=zaman aşımı, 1=metin, 2=bayt, 3=pong, 4=kapalı)."
-    },
-    {
-      "name": "Olay Al",
-      "symbol": "olay al",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "Süre", "type": "Tam Sayı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "Bir sonraki Topluyo WebSocket olayını okuyup ayrıştırılmış olay kaydı döndürür."
-    },
-    {
-      "name": "Ping Gönder",
-      "symbol": "ping gönder",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" },
-        { "name": "Veri", "type": "Yazı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "WebSocket bağlantısını canlı tutmak için RFC 6455 Ping çerçevesi gönderir."
-    },
-    {
-      "name": "Komut Ayrıştır",
-      "symbol": "komut ayrıştır",
-      "kind": "fiil",
-      "params": [
-        { "name": "Mesaj", "type": "Yazı" },
-        { "name": "Ön Ek", "type": "Yazı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "Mesaj metninden komut adını ve argümanını ayrıştırıp komut kaydı döndürür."
-    },
-    {
-      "name": "İptal Et",
-      "symbol": "iptal et",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" }
-      ],
-      "returns": "-",
-      "summary": "Oturum iptal bayrağını işaretleyerek olay döngüsünü temiz biçimde durdurur."
-    },
-    {
-      "name": "Kapat",
-      "symbol": "kapat",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" }
-      ],
-      "returns": "-",
-      "summary": "WebSocket bağlantısını Close 1000 ile kapatır, ağ oturumunu serbest bırakır ve oturum kaydını siler."
-    },
-    {
-      "name": "Son Hata",
-      "symbol": "son hata",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" }
-      ],
-      "returns": "Yazı",
-      "summary": "Token içermeyen güvenli son hata kodunu döndürür."
-    },
-    {
-      "name": "Durum",
-      "symbol": "durum",
-      "kind": "fiil",
-      "params": [
-        { "name": "Oturum", "type": "Tam Sayı" }
-      ],
-      "returns": "Yazı",
-      "summary": "Oturumun geçerli durumunu döndürür (hazır, bağlı, yetki hatası, güvensiz adres, iptal, kapalı)."
-    },
-    {
-      "name": "Metin Al",
-      "symbol": "metin al",
-      "kind": "fiil",
-      "params": [
-        { "name": "Kayıt", "type": "Tam Sayı" },
-        { "name": "Anahtar", "type": "Yazı" }
-      ],
-      "returns": "Yazı",
-      "summary": "Olay, sonuç veya komut kaydından metin alanı okur (yoksa boş metin döndürür)."
-    },
-    {
-      "name": "Sayı Al",
-      "symbol": "sayı al",
-      "kind": "fiil",
-      "params": [
-        { "name": "Kayıt", "type": "Tam Sayı" },
-        { "name": "Anahtar", "type": "Yazı" }
-      ],
-      "returns": "Tam Sayı",
-      "summary": "Olay, sonuç veya komut kaydından tam sayı alanı okur (yoksa 0 döndürür)."
-    },
-    {
-      "name": "Kayıt Kapat",
-      "symbol": "kayıt kapat",
-      "kind": "fiil",
-      "params": [
-        { "name": "Kayıt", "type": "Tam Sayı" }
-      ],
-      "returns": "-",
-      "summary": "SDK tarafından döndürülen olay, sonuç veya komut kaydını kapatıp belleğini serbest bırakır."
+      "hooks": [],
+      "summary": "Hedef kanala tek çağrıda biçimli duyuru gönderen şablon."
     }
+  ],
+  "exports": [
+    { "name": "token adı", "symbol": "token adı", "kind": "fiil", "params": [], "returns": "Yazı", "summary": "Topluyo bot anahtarı ortam değişkeni adını döndürür." },
+    { "name": "oturum", "symbol": "oturum", "kind": "fiil", "params": [{ "name": "Anahtar", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Varsayılan güvenli Topluyo uç noktalarıyla oturum açar." },
+    { "name": "özel oturum", "symbol": "özel oturum", "kind": "fiil", "params": [{ "name": "Anahtar", "type": "Yazı" }, { "name": "Taban", "type": "Yazı" }, { "name": "Geçit", "type": "Yazı" }, { "name": "Yerel", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Özel REST/WebSocket adresleriyle oturum açar; Yerel=0 iken yalnızca https/wss kabul eder." },
+    { "name": "bağlan", "symbol": "bağlan", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Süre", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "WebSocket ağ geçidine bağlanır ve anahtar el sıkışmasını tamamlar." },
+    { "name": "istek", "symbol": "istek", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Yol", "type": "Yazı" }, { "name": "Veri", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "POST /!apis uç noktasına Bearer yetkilendirmeli istek gönderir." },
+    { "name": "mesaj gönder", "symbol": "mesaj gönder", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Kanal", "type": "Yazı" }, { "name": "İleti", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "/!api/post/add üzerinden sayısal channel_id ile mesaj gönderir." },
+    { "name": "bekle", "symbol": "bekle", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Süre", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "WebSocket olayı bekler (0=zaman aşımı, 1=metin, 2=bayt, 3=pong, 4=kapalı)." },
+    { "name": "al", "symbol": "al", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Süre", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Sonraki Topluyo WebSocket olayını ayrıştırılmış kayıt olarak döndürür." },
+    { "name": "ping", "symbol": "ping", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Veri", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "RFC 6455 Ping canlılık çerçevesi gönderir." },
+    { "name": "ayrıştır", "symbol": "ayrıştır", "kind": "fiil", "params": [{ "name": "İleti", "type": "Yazı" }, { "name": "Önek", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Mesajdan komut adı ve argümanını ayrıştırır." },
+    { "name": "iptal", "symbol": "iptal", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "-", "summary": "Oturum iptal bayrağını işaretler." },
+    { "name": "kapat", "symbol": "kapat", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "-", "summary": "Close 1000 ile kapatır, anahtarı temizler ve kaynakları serbest bırakır." },
+    { "name": "durum", "symbol": "durum", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "Yazı", "summary": "Oturum durumunu döndürür." },
+    { "name": "son hata", "symbol": "son hata", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "Yazı", "summary": "Anahtar içermeyen son hata kodunu döndürür." },
+    { "name": "metin al", "symbol": "metin al", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Alan", "type": "Yazı" }], "returns": "Yazı", "summary": "Kayıttan metin alanı okur." },
+    { "name": "sayı al", "symbol": "sayı al", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Alan", "type": "Yazı" }], "returns": "Tam Sayı", "summary": "Kayıttan tam sayı alanı okur." },
+    { "name": "kayıt kapat", "symbol": "kayıt kapat", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "-", "summary": "Geçici olay/yanıt kaydını serbest bırakır." },
+    { "name": "oturum kutusu", "symbol": "oturum kutusu", "kind": "fiil", "params": [], "returns": "Tam Sayı", "summary": "Deklaratif Bot şablonu için oturum kaydı oluşturur." },
+    { "name": "oturum ayarla", "symbol": "oturum ayarla", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Alan", "type": "Yazı" }, { "name": "Değer", "type": "Yazı" }], "returns": "-", "summary": "Bot oturum kaydında metin alanı ayarlar." },
+    { "name": "oturum sayı ayarla", "symbol": "oturum sayı ayarla", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Alan", "type": "Yazı" }, { "name": "Değer", "type": "Tam Sayı" }], "returns": "-", "summary": "Bot oturum kaydında sayı alanı ayarlar." },
+    { "name": "oturum durdur", "symbol": "oturum durdur", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "-", "summary": "Bot bağlantısını Close 1000 ile durdurur ve anahtarı siler." },
+    { "name": "oturum aktif", "symbol": "oturum aktif", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Bot aktifse 1 döndürür; değilse oturumu kapatıp 0 döndürür." },
+    { "name": "oturum hazırla", "symbol": "oturum hazırla", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Bot anahtarını ve HTTPS/WSS adreslerini doğrulayıp ağ oturumunu açar." },
+    { "name": "kalp denetle", "symbol": "kalp denetle", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Kalp atışı süresi dolduysa 1 döndürür." },
+    { "name": "diriltme bekle", "symbol": "diriltme bekle", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "-", "summary": "Kademeli bekleme (exponential backoff) uygular." },
+    { "name": "bekleme saniye", "symbol": "bekleme saniye", "kind": "fiil", "params": [{ "name": "Süre Metin", "type": "Yazı" }], "returns": "-", "summary": "Retry-After saniyesi kadar bekler." },
+    { "name": "kopma işle", "symbol": "kopma işle", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }], "returns": "-", "summary": "Kopan soketi kapatır ve yeniden bağlanma bayrağını işaretler." },
+    { "name": "olay kaydet", "symbol": "olay kaydet", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Olay", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Gelen mesaj olayının kanal, yazar ve içeriğini oturuma işler." },
+    { "name": "biçimli duyuru", "symbol": "biçimli duyuru", "kind": "fiil", "params": [{ "name": "Başlık", "type": "Yazı" }, { "name": "İleti", "type": "Yazı" }], "returns": "Yazı", "summary": "Başlık ve metni biçimli duyuru dizgisine dönüştürür." },
+    { "name": "komut denetle", "symbol": "komut denetle", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Aranan", "type": "Yazı" }, { "name": "Bekleme", "type": "Tam Sayı" }, { "name": "Yetki", "type": "Yazı" }, { "name": "Son An", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Komut adı, yetki ve bekleme (cooldown) denetimi yapar." },
+    { "name": "zaman denetle", "symbol": "zaman denetle", "kind": "fiil", "params": [{ "name": "Kayıt", "type": "Tam Sayı" }, { "name": "Süre", "type": "Tam Sayı" }, { "name": "Son An", "type": "Tam Sayı" }], "returns": "Tam Sayı", "summary": "Zamanlayıcı periyodunun dolup dolmadığını denetler." }
   ]
 }

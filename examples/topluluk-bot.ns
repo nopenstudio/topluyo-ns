@@ -1,0 +1,25 @@
+kat "topluyo".
+
+Bot oluştur Topluluk Bot: {
+    (0 >> Sistem'deki argüman) >> anahtar.
+    ((>> Sistem'deki argüman adedi) = 3) ise { (1 >> Sistem'deki argüman), (2 >> Sistem'deki argüman) >> adres. }
+    ((>> Sistem'deki argüman adedi) = 4) ise { (1 >> Sistem'deki argüman), (2 >> Sistem'deki argüman) >> adres. 1 >> yerel. }
+    "!" >> önek. 1 >> yeniden bağlan. 30 >> kalp atışı.
+    Fiil oluştur hazır: { "BAĞLANDI" tut. }
+    Fiil oluştur kopma: { "KOPMA" tut. }
+    Fiil oluştur hata: { (>> bu'daki hata bilgisi) tut. }
+    Duyuru oluştur Hoş Geldin: {
+        Kutu >> bağla. "64631" >> kanal. "Nopen Community" >> başlık.
+        "Topluluğa hoş geldiniz! Komutlar için !ekip veya !kurallar yazın." >> metin.
+    }
+    Komut oluştur Ekip: {
+        "Nopen Studio ekibini tanıtır" >> açıklama. 1 >> bekleme.
+        Fiil oluştur çalış: { "Nopen Community: NopenScript, NopenEngine, NopenOS ve NopenEditor." >> bu'daki yanıtla. }
+    }
+    Komut oluştur Kurallar: {
+        "Topluluk kurallarını gösterir" >> açıklama.
+        Fiil oluştur çalış: { "Kurallar: Saygılı iletişim, açık kaynak paylaşımı ve saf Türkçe kod." >> bu'daki yanıtla. }
+    }
+    Zamanlayıcı oluştur Hatırlatma: { 1 >> süre. Fiil oluştur tetikle: { "HATIRLATMA" tut. } }
+    İzler: "". { Olay: >> adım. Olay = "hazır" ise { İzler: İzler + (>> hazır) + "|". } Olay = "kopma" ise { İzler: İzler + (>> kopma) + "|". } Olay = "hata" ise { İzler: İzler + (>> hata) + "|". } (Kutu, "ekip" >> Ekip'teki uygun mu) = 1 ise { >> Ekip'teki çalış. } (Kutu, "kurallar" >> Kurallar'daki uygun mu) = 1 ise { >> Kurallar'daki çalış. } (Kutu >> Hatırlatma'daki zamanı mı) = 1 ise { İzler: İzler + (>> Hatırlatma'daki tetikle) + "|". >> Hoş Geldin'deki gönder. } Olay = "komut:kapat" ise { >> durdur. } (>> aktif mi) = 1 ise tekrarla. } İzler tut.
+}

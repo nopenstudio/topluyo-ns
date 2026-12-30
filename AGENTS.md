@@ -1,34 +1,14 @@
-# Nopen Studio — NopenScript Kodlama Tertibi ve Yapay Zekâ Kılavuzu (`AGENTS.md`)
+# NopenScript v2 dil anayasası
 
-Bu depo ve tüm Nopen Studio depolarında çalışan **tüm geliştiriciler ve yapay zekâ ajanları** aşağıdaki **NopenScript Dil ve İsimlendirme Anayasası**'na birebir uymak zorundadır.
+1. Yerleşik operatörler tek kelime ve küçük harflidir. `oluştur`, `ise`, `değil`, `tekrarla`, `tut`, `sil`, `ile` ve `kat` kanonik biçimlerdir. `>>` çağrıda `ile` ile eşdeğerdir. `.nst` eşlemeleri kanonik biçimleri korur.
+2. Nesneler, değişkenler ve şablonlar büyük harfle başlar. Örnekler `Sayaç`, `Tam`, `Tablo` ve `Düğme`.
+3. Fiiller küçük harfle başlar. Örnekler `topla`, `yaz`, `başlat` ve `oyun aç`.
+4. Adlarda kısa, doğal Türkçe ve tam Türkçe karakterler kullanın. Birden çok kelimeyi boşlukla ayırın. Kaynak adlarında alt çizgi kullanmayın. ABI ve haricî veri anahtarları kendi biçimlerini korur.
+5. Türden sonra `oluştur` yazın. `Fiil` bir türdür. `Fiil oluştur |topla|: Tam A, Tam B { (A + B) tut. }` örneğinde çizgiler isteğe bağlıdır.
+6. Çağrıları `30, 12 >> topla.` veya `30, 12 ile topla.` biçiminde yazın. Parantezler ifadeleri gruplar. Bir nesne tek şablondan miras alır ve blokta oluşturulan nesneler otomatik olarak üst nesneye eklenir.
 
-## 1. Gömülü Operatör Kanunu (Zorunlu)
-- **Tüm gömülü operatörler küçük harfle başlar.**
-  - Dil çekirdeği operatörleri: `oluştur`, `fiil`, `sil`, `ise`, `değil`, `tekrarla`, `tut`, `ile`, `bu`, `temel al`
-  - Gömülü standart G/Ç operatörleri: `bas`, `yazdır`, `sayıyazdır`, `satıroku`, `yazıyaçevir`
-- **`bas` ile `yazdır` farkı:**
-  - `"Merhaba Dünya" >> bas.` — Metni ekrana anında yazar, **otomatik satır atlamaz** (satır sonu için açık `\n` veya `yazdır` kullanılır).
-  - `"Merhaba Dünya" >> yazdır.` — Metni ekrana yazar ve **satır atlar**.
-- Gömülü bir operatörü büyük harfle başlatmak (`Bas`, `Yazdır`, `İse`, `Tekrarla`, `Tut` vb.) kodlama tertibine aykırıdır.
+`"Merhaba" >> bas.` satır sonu eklemeden yazar. Standart konsol fiili `"Merhaba" >> yaz.` satır sonu ekler. Kütüphane kapsamını `kat "kitap".` veya `Kitap'ı kat.` ile açın. Tırnaklı bildirim dosya kapsamında yazılır. `--export` ile dışa aktarılan fiiller dış yerel değişkenleri yakalayamaz.
 
-## 2. İsimlendirme Anayasası
-- **Kural A (Boşluklu Doğal Türkçe):** Geliştiriciye görünen hiçbir fiil, değişken, katalog kaydı veya örnek kodda bitişik `PascalCase` / `camelCase` kullanılmaz.
-  - Yanlış: `İstekOluştur`, `MetinGönder`, `DurumKodu`, `topluyoTokenAdı`
-  - Doğru: `İstek Oluştur`, `Metin Gönder`, `Durum Kodu`, `Topluyo'daki Token Adı`
-  - Alt kattaki C11/NPM2 ABI sembolleri geriye dönük uyumluluk için korunur; geliştirici yüzeyi her zaman boşluklu doğal Türkçedir.
-- **Kural B (Eksiksiz Türkçe Karakter):** Kullanıcıya görünen fiil, anahtar, değişken ve çıktılarda ASCII bozması (`ı→i`, `ğ→g`, `ş→s`, `ö→o`, `ü→u`, `ç→c`) yasaktır.
-  - Yanlış: `BAGLANDI`, `zaman_asimi`, `yetki_hatasi`, `Komut Adi`, `Sayac`
-  - Doğru: `BAĞLANDI`, `zaman aşımı`, `yetki hatası`, `Komut Adı`, `Sayaç`
-- **Kural C (Alt Çizgisiz Yüzey):** Geliştirici yüzeyinde `snake_case` yasaktır. Haricî protokollerin zorunlu kıldığı wire JSON/protokol alanları (`channel_id`, `post/add` vb.) yalnızca `// @wire` işaretli kapalı iç protokol katmanında yer alabilir.
-- **Görsel Ayrım:** Gömülü operatörler **küçük harfle** (`bas`, `ise`, `tekrarla`, `tut`, `oluştur`), kullanıcı değişkenleri ve SDK/kütüphane fiilleri **Baş Harfleri Büyük ve boşluklu** (`Bot`, `Komut Bekle`, `HTTP'deki İstek Oluştur`) yazılır.
+Geliştirme ve CI derlemelerinde `--katı` kullanın veya `nopen.project.json` dosyasına `"strict": true` ekleyin. Dil tanıları varsayılan modda sadece uyarı olarak bildirilen ad kusurlarını katı modda hata olarak sunar.
 
-## 3. NopenScript Sözdizimi Tertibi
-- **Parantezli çağrı (`func(a, b)`) yasaktır (`E_PARSE`).** Çağrılar yalnızca boru (`>>`) veya `ile` operatörüyle yapılır:
-  ```nopenscript
-  "Merhaba Dünya" >> bas.
-  30, 12 >> Topla tut.
-  İstek: Oturum, "GET", "https://example.com" >> HTTP'deki İstek Oluştur.
-  ```
-- **Modül / kütüphane kapsam açma:** Sürekli `Topluyo'daki ...` yazmamak için `Topluyo'yu temel al.` (veya `Topluyo'yu Temel Al.`) kullanılır.
-- **Kütüphane (`.nbl`) kuralları:** `--export` edilen fiiller kapsamsız (capture-free) yazılır; `{ ... tekrarla. }` döngüsü içinde dış fiilin parametresini doğrudan okumak yerine döngü öncesinde yerel bir değişkene kopyalayın.
-- **Doğrulama:** PR açmadan önce derleyici, C11 runtime (ASan/UBSan dâhil), E2E testleri ve (varsa) `python3 scripts/ns-style-check.py` eksiksiz çalıştırılmalıdır.
+PR öncesinde .NET 10 derleyici ve Lexer testlerini, C11 Runtime testlerini ASan/UBSan/LSan ile, CMake/CTest ve E2E testlerini, ayrıca `python3 scripts/ns-style-check.py --self-test` komutunu çalıştırın.
