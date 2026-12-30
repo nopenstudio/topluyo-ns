@@ -50,3 +50,7 @@ python3 tests/mock_topluyo_e2e.py
 ```
 
 `tests/mock_topluyo_e2e.py`, `src/topluyo.ns` → `build/topluyo-bot.nbl` ve `examples/*.ns` → `.app` derlemesini yapar; sayısal `channel_id` zorunluluğu, `POLICY_REQUEST os:ag` varsayılan ret, `429 Retry-After`, token gizliliği ve `Close 1000` kapanışını hem normal hem ASan/UBSan/LSan `nopenruntime` üzerinde doğrular.
+
+## Lisans
+
+Topluyo Bot SDK kaynakları, örnek bot projeleri ve bunlardan üretilen SDK paketi [MIT](LICENSE) ile lisanslanır. NopenScript derleyicisi ve NopenOS çalışma zamanı kendi depo lisansları kapsamındadır.
