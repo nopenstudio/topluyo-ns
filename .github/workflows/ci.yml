@@ -24,3 +24,33 @@ jobs:
         run: |
           test -s build/topluyo-bot.nbl
           python3 -c 'import json; d=json.load(open("nopen.package.json")); t=[x["name"] for x in d["templates"]]; assert d["version"]=="2.0.0" and t==["Bot","Komut","Zamanlayıcı","Duyuru"] and len(d["exports"])==31; print("PACKAGE_META_OK", d["version"], t, len(d["exports"]))'
+
+  runtime-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenScript
+          ref: a082060f23074b8a2038c173bdbff8894b46fe18
+          path: .test-deps/NopenScript
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/nopenos
+          ref: 8885cb0836b0c25cb84a4dbb4200e8b91af8187b
+          path: .test-deps/nopenos
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build the pinned compiler and both C11 runtimes
+        run: |
+          dotnet build .test-deps/NopenScript/Compiler -c Release
+          make -C .test-deps/nopenos CC=gcc RUNTIME_LINK= runtime
+          make -C .test-deps/nopenos CC=gcc BUILD_DIR=build/asan RUNTIME_LINK= \
+            CFLAGS="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" \
+            LDFLAGS="-fsanitize=address,undefined -no-pie" runtime
+      - name: Verify release bytes and test against local HTTPS and WebSocket
+        env:
+          NOPENOS_DIR: ${{ github.workspace }}/.test-deps/nopenos
+          NOPENSCRIPT_DIR: ${{ github.workspace }}/.test-deps/NopenScript
+        run: python3 -u tests/mock_topluyo_e2e.py

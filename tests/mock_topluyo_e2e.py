@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end NopenScript v2 (--katı) compiler + mock Topluyo REST/WebSocket test suite.
 
-Compiles src/topluyo.ns -> build/topluyo-bot.nbl, examples/yanki-bot.ns (<15 lines),
+Rebuilds and verifies build/topluyo-bot.nbl, examples/yanki-bot.ns (<15 lines),
 and examples/topluluk-bot.ns (<30 lines), then proves all security, 429 Retry-After,
 forced-disconnect bot resurrection (auto-reconnect), timer/announcement, and Close 1000
 + fd hygiene gates on both normal and ASan/UBSan/LSan C11 nopenruntime binaries.
@@ -22,8 +22,8 @@ WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 SECRET_TOKEN = "TOPLUYO_GIZLI_TOKEN_987654321"
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-NOPENOS_DIR = Path(os.environ.get("NOPENOS_DIR", "/home/antigravity/nopenstudio/nopenos")).resolve()
-NOPENSCRIPT_DIR = Path(os.environ.get("NOPENSCRIPT_DIR", "/home/antigravity/nopenstudio/NopenScript")).resolve()
+NOPENOS_DIR = Path(os.environ.get("NOPENOS_DIR", REPO_ROOT.parent / "nopenos")).resolve()
+NOPENSCRIPT_DIR = Path(os.environ.get("NOPENSCRIPT_DIR", REPO_ROOT.parent / "NopenScript")).resolve()
 DOTNET = os.environ.get("DOTNET", "dotnet")
 COMPILER = NOPENSCRIPT_DIR / "Compiler/bin/Release/net10.0/Nopen.Compiler.dll"
 NOPENOS_BUILD = NOPENOS_DIR / "build"
@@ -451,26 +451,29 @@ def main():
 
     build_dir = REPO_ROOT / "build"
     build_dir.mkdir(exist_ok=True)
-    nbl_path = build_dir / pkg_meta["artifact"]
-
-    # 1. Compile src/topluyo.ns -> build/topluyo-bot.nbl (--katı + deterministic)
-    compile_nbl_args = [
-        DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "src/topluyo.ns"),
-        "-o", str(nbl_path),
-        "--module", module_name, "--katı",
-        *native_compile_args(aliases, SDK_NATIVE_VERBS),
-        "--host-ref", "Ağ Yetkisi", "os", "ag", "3", "os:ag",
-    ]
-    for name in export_names:
-        compile_nbl_args += ["--export", name]
-
-    _, stderr = run_cmd(compile_nbl_args)
-    assert stderr == "", f"Unexpected warnings compiling topluyo.ns:\n{stderr}"
-    nbl_bytes = nbl_path.read_bytes()
-    nbl_sha256 = hashlib.sha256(nbl_bytes).hexdigest()
+    published_artifact = build_dir / pkg_meta["artifact"]
 
     with tempfile.TemporaryDirectory(dir=build_dir, prefix="tmp-e2e-") as tmp:
         work = Path(tmp)
+        nbl_path = work / pkg_meta["artifact"]
+        compile_nbl_args = [
+            DOTNET, str(COMPILER), "compile", str(REPO_ROOT / "src/topluyo.ns"),
+            "-o", str(nbl_path),
+            "--module", module_name, "--katı",
+            *native_compile_args(aliases, SDK_NATIVE_VERBS),
+            "--host-ref", "Ağ Yetkisi", "os", "ag", "3", "os:ag",
+        ]
+        for name in export_names:
+            compile_nbl_args += ["--export", name]
+
+        _, stderr = run_cmd(compile_nbl_args)
+        assert stderr == "", f"Unexpected warnings compiling topluyo.ns:\n{stderr}"
+        nbl_bytes = nbl_path.read_bytes()
+        nbl_sha256 = hashlib.sha256(nbl_bytes).hexdigest()
+        assert nbl_bytes == published_artifact.read_bytes(), (
+            f"Release artifact differs from the strict rebuild: {published_artifact}, rebuilt SHA-256={nbl_sha256}"
+        )
+
         twin_nbl = work / "twin.nbl"
         twin_args = list(compile_nbl_args)
         twin_args[twin_args.index("-o") + 1] = str(twin_nbl)
@@ -711,7 +714,7 @@ Kayıt >> kapat.
     fds_after = count_open_fds()
     assert fds_before == fds_after, f"FD leak detected: before={fds_before} after={fds_after}"
     print(f"PASS fds_before == fds_after ({fds_before} == {fds_after})")
-    print(f"ALL_E2E_PASSED artifact={nbl_path} size={len(nbl_bytes)} sha256={nbl_sha256}")
+    print(f"ALL_E2E_PASSED artifact={published_artifact} size={len(nbl_bytes)} sha256={nbl_sha256}")
 
 
 if __name__ == "__main__":

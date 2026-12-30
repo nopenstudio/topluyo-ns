@@ -22,9 +22,11 @@ Bot oluştur Yankı Bot: {
     Fiil oluştur hata: { (>> bu'daki hata bilgisi) tut. }
     Komut oluştur Durum: { "Bot durumunu gösterir" >> açıklama. Fiil oluştur çalış: { "Aktifim - NopenScript Topluyo Bot v2" >> bu'daki yanıtla. } }
     Komut oluştur Yardım: { "Komutları listeler" >> açıklama. Fiil oluştur çalış: { "Komutlar: !durum, !yardım" >> bu'daki yanıtla. } }
-    İzler: "". { Olay: >> adım. Olay = "hazır" ise { İzler: İzler + (>> hazır) + "|". } Olay = "kopma" ise { İzler: İzler + (>> kopma) + "|". } Olay = "hata" ise { İzler: İzler + (>> hata) + "|". } (Kutu, "durum" >> Durum'daki uygun mu) = 1 ise { >> Durum'daki çalış. } (Kutu, "yardım" >> Yardım'daki uygun mu) = 1 ise { >> Yardım'daki çalış. } Olay = "komut:kapat" ise { >> durdur. } (>> aktif mi) = 1 ise tekrarla. } İzler tut.
+    İzler: "". { Olay: >> adım. Olay = "hazır" ise { İzler: İzler + (>> hazır) + "|". } Olay = "kopma" ise { İzler: İzler + (>> kopma) + "|". } Olay = "hata" ise { İzler: İzler + (>> hata) + "|". } (Kutu, "durum" >> Durum'daki uygun mu) = 1 ise { >> Durum'daki çalış. } (Kutu, "yardım" >> Yardım'daki uygun mu) = 1 ise { >> Yardım'daki çalış. } (>> aktif mi) = 1 ise tekrarla. } İzler tut.
 }
 ```
+
+Yerel E2E, iki örneği sahte HTTPS ve WebSocket sunucusuyla çalıştırır. README örneği canlı botta ağdan gelen bir kapatma komutuna yanıt vermez. Daha önce v0.3.0 kullanan projeler için [kaynak ve sürüm arşivi](https://github.com/nopenstudio/topluyo-ns/releases/tag/v0.3.0) erişilebilir.
 
 ## Şablonlar
 
@@ -36,14 +38,23 @@ Bot oluştur Yankı Bot: {
 ## Güvenlik ve Doğrulama
 
 - Varsayılan olarak yalnızca `https://` ve `wss://` kabul edilir; düz metin yalnızca açık yerel loopback testinde (`1 >> yerel.`) izin verilir.
-- Bot anahtarı konsola, hata mesajlarına veya yanıt gövdesine sızmaz (`[GİZLİ]` maskesi) ve kapanışta bellekten silinir.
+- SDK, test edilen konsol ve hata çıktılarındaki bot anahtarını `[GİZLİ]` ile maskeler. Örnekleri çalıştırırken gerçek anahtarınızı kaynak dosyaya eklemeyin.
 - `429 Retry-After` yanıtlarında bot otomatik bekleyip yeniden dener; kopmada kademeli bekleme ile yeniden bağlanır; kapanışta RFC 6455 `Close 1000` gönderir.
 
+Git, Python 3, .NET 10, GCC ve OpenSSL geliştirme dosyaları gerekir. Çalışma dizininde bu depoyla aynı seviyeye [NopenScript](https://github.com/nopenstudio/NopenScript/tree/a082060f23074b8a2038c173bdbff8894b46fe18) ve [nopenos](https://github.com/nopenstudio/nopenos/tree/8885cb0836b0c25cb84a4dbb4200e8b91af8187b) kaynaklarını alın.
+
 ```bash
+dotnet build ../NopenScript/Compiler -c Release
+make -C ../nopenos CC=gcc RUNTIME_LINK= runtime
+make -C ../nopenos CC=gcc BUILD_DIR=build/asan RUNTIME_LINK= \
+  CFLAGS="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" \
+  LDFLAGS="-fsanitize=address,undefined -no-pie" runtime
 python3 scripts/ns-style-check.py --self-test
 python3 scripts/ns-style-check.py
 python3 tests/mock_topluyo_e2e.py
 ```
+
+E2E, `--katı` ile üretilen paketi repodaki `build/topluyo-bot.nbl` dosyasıyla bayt bayt karşılaştırır ve iki çalışma zamanını yerel test sunucusuna bağlar. Topluyo çalışma izni için `os:ag` gerekir. Canlı uç noktanın protokolü [PROTOCOL.md](docs/PROTOCOL.md) dosyasında belgelenir.
 
 ## Lisans
 
